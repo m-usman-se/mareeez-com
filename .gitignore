@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+server/uploads/receipts/*
+!server/uploads/receipts/.gitkeep
+server/uploads/clinic-logos/*
+!server/uploads/clinic-logos/.gitkeep
+server/uploads/prescription-slips/*
+!server/uploads/prescription-slips/.gitkeep
+*.log
+.DS_Store
+Project.html
