@@ -1,6 +1,73 @@
 {
+  "redirects": [
+    {
+      "source": "/welcome",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/welcome.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "rewrites": [
-    { "source": "/welcome", "destination": "/welcome.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/login",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/patients",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/appointments",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/phc-registers",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/doctors",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/stock",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/expenses",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/income",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/team",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/reports",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/clinic.html"
+    },
+    {
+      "source": "/super-admin",
+      "destination": "/clinic.html"
+    }
   ]
 }

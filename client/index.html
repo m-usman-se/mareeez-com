@@ -1,15 +1,798 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0D9488" />
-    <link rel="icon" type="image/png" href="/mareeez-logo.png" />
-    <meta name="description" content="mareeez.com — Smart Clinic Management, Zero PHC Tension. Clinic Management System with Integrated PHC Protection Layer." />
-    <title>mareeez.com — Clinic Management &amp; PHC Compliance Platform</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="en-PK" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0D9488" />
+  <meta name="application-name" content="Mareeez" />
+  <meta name="description" content="Manage OPD tokens, patient records, prescriptions and medicine stock with Mareeez. Export five PHC registers for your clinic in Pakistan. Try the interactive demo." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://mareeez-com.vercel.app/" />
+  <link rel="icon" type="image/png" href="/mareeez-logo.png" />
+  <title>Clinic Management Software in Pakistan | Mareeez</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Mareeez" />
+  <meta property="og:url" content="https://mareeez-com.vercel.app/" />
+  <meta property="og:title" content="Clinic Management Software in Pakistan | Mareeez" />
+  <meta property="og:description" content="Organize patient visits and prepare PHC registers. One workspace built for clinics in Pakistan." />
+  <meta property="og:image" content="https://mareeez-com.vercel.app/mareeez-logo.png" />
+  <meta property="og:image:alt" content="Mareeez logo" />
+  <meta property="og:locale" content="en_PK" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Clinic Management Software in Pakistan | Mareeez" />
+  <meta name="twitter:description" content="Run OPD tokens, EMR, prescriptions, FEFO stock, finances, and five PHC registers in one clinic workspace." />
+  <meta name="twitter:image" content="https://mareeez-com.vercel.app/mareeez-logo.png" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://mareeez-com.vercel.app/#organization",
+          "name": "Mareeez",
+          "url": "https://mareeez-com.vercel.app/",
+          "logo": "https://mareeez-com.vercel.app/mareeez-logo.png",
+          "telephone": "+923058537366"
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://mareeez-com.vercel.app/#website",
+          "url": "https://mareeez-com.vercel.app/",
+          "name": "Mareeez",
+          "publisher": { "@id": "https://mareeez-com.vercel.app/#organization" },
+          "inLanguage": "en-PK"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://mareeez-com.vercel.app/#software",
+          "name": "Mareeez Clinic Management & PHC Compliance",
+          "url": "https://mareeez-com.vercel.app/",
+          "applicationCategory": "BusinessApplication",
+          "operatingSystem": "Web",
+          "inLanguage": "en-PK",
+          "publisher": { "@id": "https://mareeez-com.vercel.app/#organization" }
+        }
+      ]
+    }
+  </script>
+  <style>
+    :root {
+      --teal: #0B8A7E;
+      --teal-dark: #065F58;
+      --emerald-deep: #043B3A;
+      --mint-glow: #34D399;
+      --teal-soft: #E3F6F2;
+      --ink: #0B1922;
+      --ink-soft: #475D69;
+      --line: #D2E2E3;
+      --surface: #F2F7F7;
+      --white: #FFFFFF;
+      --ok: #065F58;
+      --warn: #B45309;
+      --bad: #B91C1C;
+      --bad-soft: #FEF2F2;
+      --radius: 18px;
+      --shadow: 0 22px 54px rgba(4, 59, 58, 0.14);
+      --font-sans: Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-padding-top: 96px; scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--surface);
+      color: var(--ink);
+      line-height: 1.68;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; }
+    .container { width: min(1160px, calc(100% - 48px)); margin: 0 auto; }
+    .skip-link {
+      position: absolute; left: 16px; top: -60px; z-index: 100;
+      padding: 10px 14px; border-radius: 8px; background: var(--ink); color: #fff;
+    }
+    .skip-link:focus { top: 12px; }
+    :focus-visible { outline: 3px solid #2DD4BF; outline-offset: 3px; }
+
+    .topbar {
+      background: linear-gradient(90deg, #042F2E 0%, #0B1922 55%, #064E48 100%);
+      color: #DDF7F2;
+      font-size: 0.82rem;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(94, 234, 212, 0.18);
+    }
+    .topbar-inner { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 76px; gap: 20px;
+    }
+    .logo-slot { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+    .logo-slot img { display: block; width: 44px; height: 44px; object-fit: contain; }
+    .wordmark { display: grid; color: var(--ink); font-size: 1.15rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.04em; }
+    .wordmark small { margin-top: 4px; color: var(--ink-soft); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.13em; }
+
+    .nav-links { display: flex; align-items: center; gap: 20px; color: var(--ink-soft); font-size: 0.9rem; font-weight: 650; }
+    .nav-links a:hover { color: var(--teal-dark); }
+    .menu-toggle { display: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-size: 1.35rem; cursor: pointer; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 11px 18px; border-radius: 10px; border: 1px solid transparent;
+      font-family: var(--font-sans); font-size: 0.92rem; font-weight: 700; cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+    }
+    .btn-sm { min-height: 36px; padding: 5px 12px; font-size: 0.84rem; }
+    .btn-primary { background: var(--teal); color: #fff; box-shadow: 0 8px 20px rgba(13, 148, 136, 0.16); }
+    .btn-primary:hover { background: var(--teal-dark); transform: translateY(-1px); }
+    .btn-outline { background: #fff; border-color: #CBD5E1; color: var(--ink); }
+    .btn-outline:hover { border-color: var(--teal); color: var(--teal-dark); background: #F0FDFA; }
+
+    .hero {
+      position: relative; overflow: hidden;
+      padding: clamp(58px, 7.5vw, 96px) 0 68px;
+      border-bottom: 1px solid #B7D9D4;
+      background:
+        radial-gradient(circle at 84% 16%, rgba(16, 185, 129, 0.22), transparent 38%),
+        radial-gradient(circle at 14% 82%, rgba(6, 95, 88, 0.16), transparent 45%),
+        linear-gradient(135deg, #F4FBF9 0%, #E1F4F0 48%, #CBECE6 100%);
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: clamp(28px, 5vw, 56px); align-items: center; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+      background: #E7F8F5; color: var(--teal-dark); border: 1px solid #BCEAE2;
+      font-size: 0.78rem; font-weight: 750; margin-bottom: 18px;
+    }
+    h1 { max-width: 690px; font-size: clamp(2.3rem, 4.8vw, 3.85rem); line-height: 1.07; font-weight: 800; letter-spacing: -0.045em; }
+    h2 { letter-spacing: -0.03em; line-height: 1.18; }
+    .hero p { max-width: 60ch; margin-top: 16px; color: var(--ink-soft); font-size: clamp(1rem, 1.2vw, 1.08rem); }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+    .trust-line { margin-top: 14px; color: var(--ink-soft); font-size: 0.85rem; }
+
+    .proof-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 26px; }
+    .proof-box { border: 1px solid rgba(11, 138, 126, 0.24); border-radius: 14px; padding: 14px; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(4, 59, 58, 0.06); }
+    .proof-box strong { display: block; font-size: 0.98rem; }
+    .proof-box span { display: block; margin-top: 2px; font-size: 0.78rem; line-height: 1.4; color: var(--ink-soft); }
+
+    .summary-card {
+      border: 1px solid rgba(94, 234, 212, 0.28); border-radius: 22px; padding: clamp(22px, 3vw, 32px);
+      background: linear-gradient(155deg, #043B3A 0%, #0B1F2A 58%, #072930 100%);
+      color: #F8FAFC; box-shadow: 0 24px 60px rgba(4, 47, 46, 0.26);
+    }
+    .summary-label { color: #5EEAD4; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.13em; text-transform: uppercase; }
+    .summary-card h2 { margin: 8px 0 18px; font-size: clamp(1.35rem, 2.2vw, 1.7rem); color: #fff; }
+    .workflow-preview { display: grid; gap: 12px; }
+    .workflow-row { display: grid; grid-template-columns: 40px 1fr; gap: 13px; padding: 14px; border: 1px solid #263547; border-radius: 13px; background: rgba(255, 255, 255, 0.04); }
+    .workflow-number { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; color: #5EEAD4; background: rgba(13, 148, 136, 0.22); font-size: 0.78rem; font-weight: 800; }
+    .workflow-row strong { display: block; font-size: 0.94rem; color: #fff; }
+    .workflow-row span:last-child { display: block; margin-top: 2px; color: #CBD5E1; font-size: 0.82rem; line-height: 1.48; }
+
+    section { padding: clamp(54px, 6.5vw, 80px) 0; }
+    .sec-head { max-width: 720px; margin-bottom: 28px; }
+    .sec-head h2 { font-size: clamp(1.7rem, 2.9vw, 2.4rem); font-weight: 780; }
+    .sec-head p { color: var(--ink-soft); margin-top: 10px; max-width: 65ch; }
+    .eyebrow { display: block; margin-bottom: 8px; color: var(--teal-dark); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+    .section-soft { background: #F0F6F6; border-top: 1px solid #E2EAEA; border-bottom: 1px solid #E2EAEA; }
+
+    .demo-shell { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
+    .demo-head { background: linear-gradient(90deg, #043B3A 0%, #0B1F2A 100%); color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid rgba(94, 234, 212, 0.2); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn { min-height: 42px; padding: 8px 14px; border-radius: 8px; border: 1px solid #344353; background: transparent; color: #E2E8F0; font-size: 0.85rem; font-weight: 650; cursor: pointer; }
+    .tab-btn.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .demo-sample-note { color: #B7C7D1; font-size: 0.78rem; }
+    .demo-body { padding: clamp(16px, 3vw, 28px); }
+    .demo-cta-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      padding: 14px 20px; background: #F0FDFA; border-top: 1px solid #CBE8E2; font-size: 0.9rem;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .input, select, textarea {
+      min-height: 44px; padding: 10px 12px; border-radius: 8px; border: 1px solid #CBD5E1;
+      font-family: var(--font-sans); font-size: 0.92rem; background: #fff; color: var(--ink); width: 100%;
+    }
+    .controls .input, .controls select { width: auto; flex: 1 1 200px; }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    th { background: #F7FAFA; color: var(--ink-soft); font-size: 0.76rem; font-weight: 750; text-transform: uppercase; }
+
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
+    .badge-ok { background: var(--teal-soft); color: var(--ok); border: 1px solid #99F6E4; }
+    .badge-warn { background: #FEF3C7; color: var(--warn); border: 1px solid #FDE68A; }
+
+    .rx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .rx-box { border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: #F8FAFC; display: grid; gap: 10px; }
+    .rx-sheet { border: 1px dashed #72BEB3; border-radius: 12px; padding: 20px; background: #fff; }
+    .rx-head { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 10px; }
+    .feedback-note { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: #F0FDFA; border: 1px solid #99F6E4; color: var(--teal-dark); font-size: 0.86rem; }
+
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .compare-card { border-radius: var(--radius); padding: 24px; border: 1px solid var(--line); background: #fff; }
+    .compare-card.old { border-color: #FECACA; background: var(--bad-soft); }
+    .compare-card.new { border-color: #99F6E4; background: #F0FDFA; }
+    .compare-card h3 { font-size: 1.08rem; margin-bottom: 12px; }
+    .compare-card.old h3 { color: var(--bad); }
+    .compare-card.new h3 { color: var(--teal-dark); }
+    .compare-card ul { list-style: none; display: grid; gap: 9px; font-size: 0.92rem; color: var(--ink); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+    .card h3 { font-size: 1.08rem; margin-bottom: 8px; }
+    .card p { color: var(--ink-soft); font-size: 0.91rem; }
+    .feature-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 14px; border-radius: 11px; color: var(--teal-dark); background: var(--teal-soft); font-size: 0.76rem; font-weight: 850; }
+
+    .quote-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; display: grid; gap: 10px; }
+    .quote-card p { font-size: 0.92rem; color: var(--ink); font-style: italic; }
+    .quote-card span { font-size: 0.8rem; color: var(--ink-soft); font-weight: 600; }
+
+    .pricing-card { display: flex; flex-direction: column; min-height: 100%; }
+    .pricing-card.featured { border: 2px solid var(--teal); background: linear-gradient(180deg, #F3FCFA 0%, #FFFFFF 36%); box-shadow: 0 18px 40px rgba(6, 95, 88, 0.16); }
+    .plan-label { align-self: flex-start; margin-bottom: 12px; padding: 4px 9px; border-radius: 999px; color: var(--teal-dark); background: var(--teal-soft); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; }
+    .price { margin: 10px 0 12px; color: var(--teal-dark); font-size: clamp(1.7rem, 2.5vw, 2.1rem); font-weight: 800; }
+    .price small { color: var(--ink-soft); font-size: 0.78rem; font-weight: 600; }
+    .yearly-price { margin: 0 0 14px; padding: 12px 13px; border: 1px solid #CBE8E2; border-radius: 10px; background: #F0FDFA; }
+    .yearly-price strong { display: block; color: var(--teal-dark); font-size: 0.94rem; }
+    .yearly-price span { display: block; margin-top: 2px; color: var(--ink-soft); font-size: 0.76rem; }
+    .cta-stack { display: grid; gap: 8px; margin-top: auto; padding-top: 18px; }
+    .offer-banner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 22px; padding: 18px 22px; border: 1px solid #7FD4C6; border-radius: 16px; background: linear-gradient(110deg, #DDF6F0 0%, #EFFCF9 60%, #D4EFEA 100%); box-shadow: 0 10px 26px rgba(11, 138, 126, 0.08); }
+    .offer-banner p { color: var(--ink-soft); font-size: 0.9rem; margin-top: 2px; }
+    .pricing-note { margin-top: 18px; color: var(--ink-soft); font-size: 0.84rem; }
+
+    .lead-box { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 28px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: clamp(22px, 3vw, 34px); }
+    .lead-form { display: grid; gap: 12px; }
+    .lead-meta { display: grid; gap: 12px; align-content: start; color: var(--ink-soft); font-size: 0.92rem; }
+    .wa-box { padding: 16px; border-radius: 12px; background: #F0FDFA; border: 1px solid #99F6E4; color: var(--ink); font-size: 0.88rem; }
+
+    .faq-list { display: grid; gap: 10px; max-width: 860px; }
+    .faq-list details { border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .faq-list summary { padding: 17px 20px; cursor: pointer; font-size: 0.96rem; font-weight: 750; }
+    .faq-answer { padding: 0 20px 18px; color: var(--ink-soft); font-size: 0.9rem; }
+
+    footer { border-top: 1px solid rgba(94, 234, 212, 0.2); background: linear-gradient(90deg, #042F2E 0%, #0B1922 60%, #064E48 100%); padding: 30px 0; color: #CBE7E2; font-size: 0.86rem; }
+    footer strong { color: #FFFFFF; }
+    footer a:hover { color: #5EEAD4; }
+    .foot-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 16px; }
+    .foot-links a:hover { color: var(--teal-dark); text-decoration: underline; }
+
+    @media (max-width: 900px) {
+      .hero-grid, .rx-grid, .compare-grid, .grid-3, .lead-box { grid-template-columns: 1fr; }
+      .nav-links {
+        display: none; position: absolute; top: 76px; left: 18px; right: 18px; padding: 14px;
+        flex-direction: column; align-items: stretch; border: 1px solid var(--line); border-radius: 14px; background: #fff;
+      }
+      .nav-links.open { display: flex; }
+      .menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+    }
+    @media (max-width: 600px) {
+      .container { width: calc(100% - 24px); }
+      .proof-strip { grid-template-columns: 1fr; }
+      .nav-actions .btn-outline { display: none; }
+    }
+      html {scroll-padding-top:90px}
+    .lead-form label{display:grid;gap:6px;font-weight:650;font-size:.9rem}
+    .lead-form, .lead-box>*, .hero-grid>*, .rx-grid>*, .grid-3>*, .panel, .input, select {min-width:0}
+    .lead-form select{width:100%}
+    .demo-sample-note {color:#fff}
+    td{overflow-wrap:anywhere}
+    .table-wrap table{min-width:620px}
+    .table-wrap {overscroll-behavior-inline:contain}
+    @media(max-width:960px){.nav{gap:8px}.nav-actions{gap:6px}.nav-actions .btn{padding:9px 11px}}
+    @media(max-width:600px){
+      .nav-links.open{max-height:75vh;overflow:auto}
+      .nav .btn-primary{font-size:13px;padding:8px}
+      .topbar-inner{justify-content:center}.topbar-inner span:first-child{display:none}
+      .logo-slot{gap:4px}.logo-slot img{width:34px}
+      .wordmark{font-size:1rem}.wordmark small{font-size:8px}
+      .hero{padding:36px 0}.hero-actions .btn{width:100%}
+      .tabs .tab-btn{font-size:12px;padding:8px}
+      .lead-box{padding:16px}.lead-form select,.input{font-size:16px}
+      .nav-links::after{content:none}
+    }
+    @media(max-width:360px){.logo-slot img{display:none}}
+    @media(prefers-reduced-motion:reduce){html.scroll-smooth{scroll-behavior:auto}}
+  @media(min-width:601px){.mobile-login{display:none}}    .topbar{background:#073f3c}
+    .hero{background:#f8f8f1;padding:clamp(44px,6vw,88px) 0}
+    .kicker{padding:0;background:none;color:#08655b;font-size:.92rem;border:none}
+    .hero h1{font-size:clamp(2.8rem,5vw,4.6rem);letter-spacing:-.054em;color:#123b38;line-height:1.03;text-wrap:balance}
+    .hero h1 em{display:block;font:italic 1.08em/1.05 Georgia,serif;color:#08756b;letter-spacing:-.045em}
+    .hero p{line-height:1.65;max-width:49ch}.hero .trust-line{font-size:.9rem}
+    .btn-primary{background:#04685f;box-shadow:none}.btn{border-radius:8px}
+    .desk{background:#073f3c;color:white;box-shadow:0 18px 40px #21473e22;border-radius:20px;padding:clamp(18px,2.4vw,34px);max-width:550px;width:100%;margin:auto}
+    .desk-top,.slip,.try{display:flex;align-items:center;justify-content:space-between}
+    .desk-top{font-size:1.2rem;font-weight:700}.desk-top small{font-size:.76rem;font-weight:400;color:#d3ebe1}
+    .board{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
+    .board div{display:grid;padding:16px 12px;gap:4px;border-radius:10px;font-size:.8rem}
+    .board strong,.slip strong{font:600 clamp(2rem,3.6vw,3.4rem)/1.22 monospace;letter-spacing:-.05em}
+    .called{background:#c9f3d9;color:#0b4039}.waiting{background:#19534f}
+    .slip{color:#123b38;background:#fffdf5;padding:16px 22px;transform:rotate(-2deg);font-size:.8rem;line-height:1.5;box-shadow:0 6px 10px #072e3077;border-radius:4px}
+    .slip b{text-transform:uppercase;letter-spacing:.14em}
+    .slip strong{padding-left:6%;border-left:2px dashed #adc1ba;font-size:clamp(1.75rem,3vw,2.7rem)}
+    .try{margin-top:24px;color:white;font-weight:600}.try span{font-size:1.4rem}
+    .try:hover{text-decoration:underline}
+    .sec-head h2{color:#123b38;text-wrap:balance}
+    @media(max-width:900px){.hero-grid{grid-template-columns:1fr}.hero-grid>div:first-child{max-width:580px;margin:auto}}
+    @media(max-width:600px){.nav-actions .btn-primary{display:none}.nav-actions .btn-outline{display:inline-flex}.mobile-login{display:none}.hero h1{font-size:clamp(2.3rem,10vw,3rem)}.board div{font-size:.72rem;padding:12px 8px}.slip{padding:14px}.kicker{font-size:.81rem}.nav{min-height:65px}.nav-links{top:65px}}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <span>OPD appointments, prescriptions and PHC registers</span>
+      <span><a href="https://wa.me/923058537366">WhatsApp 0305 8537366</a></span>
+    </div>
+  </div>
+
+  <header>
+    <div class="container nav">
+      <a href="#main-content" class="logo-slot" aria-label="Mareeez home">
+        <img src="/mareeez-logo.png" alt="Mareeez logo" width="44" height="44" />
+        <span class="wordmark">mareeez.com<small>CLINIC MANAGEMENT</small></span>
+      </a>
+
+      <nav class="nav-links" id="primary-navigation" aria-label="Main navigation">
+        <a href="#live-demo">Try the demo</a>
+        <a href="#capabilities">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a><a class="mobile-login" href="/login">Clinic Login</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-outline" href="/login">Clinic Login</a>
+        <a class="btn btn-primary" href="#onboarding">Book Demo</a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-controls="primary-navigation" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" aria-labelledby="main-title">
+      <div class="container hero-grid">
+        <div>
+          <span class="kicker">Clinic management software for Pakistan</span>
+          <h1 id="main-title">A shorter wait at <em>the front desk.</em></h1>
+          <p>When a patient comes back, find their last prescription, issue the next OPD token and send them to the right doctor. Mareeez keeps the visit on file for your PHC registers.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#live-demo">Try the OPD queue ↓</a>
+            <a class="btn btn-outline" href="#onboarding">Book a 15-minute demo</a>
+          </div>
+          <p class="trust-line">Already using Mareeez? <a href="/login"><u>Sign in to your clinic</u></a></p>
+        </div>
+        <aside class="desk" aria-label="Sample OPD queue">
+          <div class="desk-top"><span>OPD reception</span><small>Sample clinic</small></div>
+          <div class="board">
+            <div class="called"><span>In consultation</span><strong>#042</strong><span>Room 1 · Follow-up</span></div>
+            <div class="waiting"><span>Next in line</span><strong>#043</strong><span>General OPD</span></div>
+          </div>
+          <div class="slip"><div><b>OPD token</b><br>General consultation<br>Room 1</div><strong>#044</strong></div>
+          <a class="try" href="#live-demo">Issue a sample token <span>→</span></a>
+        </aside>
+      </div>
+    </section>
+
+    <section id="live-demo" aria-labelledby="demo-title">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Interactive preview</span>
+          <h2 id="demo-title">Try a typical visit at reception</h2>
+          <p>Enter a fictional name, issue a token and start a consultation. Switch tabs to preview a prescription or explore the five PHC registers.</p>
+        </div>
+
+        <div class="demo-shell">
+          <div class="demo-head">
+            <div class="tabs" role="tablist" aria-label="Product demo workflows">
+              <button class="tab-btn active" id="tab-queue" role="tab" aria-selected="true" aria-controls="panel-queue" tabindex="0" data-tab="queue" type="button">Queue Management</button>
+              <button class="tab-btn" id="tab-rx" role="tab" aria-selected="false" aria-controls="panel-rx" tabindex="-1" data-tab="rx" type="button">Prescription Pad</button>
+              <button class="tab-btn" id="tab-phc" role="tab" aria-selected="false" aria-controls="panel-phc" tabindex="-1" data-tab="phc" type="button">PHC Registers</button>
+            </div>
+            <span class="demo-sample-note">Demo only · Use fictional details</span>
+          </div>
+
+          <div class="demo-body">
+            <div class="panel active" id="panel-queue" role="tabpanel" aria-labelledby="tab-queue" tabindex="0">
+              <div class="controls">
+                <input class="input" id="ptName" type="text" aria-label="Patient full name" placeholder="Patient full name" />
+                <input class="input" id="ptComplaint" type="text" aria-label="Chief complaint" placeholder="Chief complaint" />
+                <button class="btn btn-primary" id="addTokenBtn" type="button">Issue Token</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Token</th><th>Patient</th><th>Complaint</th><th>Status</th><th>Workflow</th></tr>
+                  </thead>
+                  <tbody id="queueBody" aria-live="polite">
+                    <tr>
+                      <td>#043</td>
+                      <td>Sample patient A</td>
+                      <td>General Consultation</td>
+                      <td><span class="badge badge-warn">Waiting</span></td>
+                      <td><button class="btn btn-outline btn-sm" data-action="toggle-status" type="button">Start Consult</button></td>
+                    </tr>
+                    <tr>
+                      <td>#042</td>
+                      <td>Sample patient B</td>
+                      <td>Follow-up</td>
+                      <td><span class="badge badge-ok">In Consultation</span></td>
+                      <td><button class="btn btn-outline btn-sm" data-action="toggle-status" type="button">Complete</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel" id="panel-rx" role="tabpanel" aria-labelledby="tab-rx" tabindex="0">
+              <div class="rx-grid">
+                <div class="rx-box">
+                  <input class="input" id="rxPatient" aria-label="Prescription patient" value="Sample patient A" />
+                  <input class="input" id="rxVitals" aria-label="Prescription vitals" value="BP 120/80 mmHg | Pulse 76 bpm | Temp 98.6 F" />
+                  <input class="input" id="rxMeds" aria-label="Prescribed items" value="Sample item A, Sample item B" />
+                  <button class="btn btn-primary" id="updateRxBtn" type="button">Refresh Slip Preview</button>
+                </div>
+                <div class="rx-sheet">
+                  <div class="rx-head">
+                    <strong>Outpatient Prescription Summary</strong>
+                    <span class="badge badge-ok">Sample preview</span>
+                  </div>
+                  <p><strong>Patient:</strong> <span id="outPatient">Sample patient A</span></p>
+                  <p style="margin-top:6px;"><strong>Vitals:</strong> <span id="outVitals">BP 120/80 mmHg | Pulse 76 bpm | Temp 98.6 F</span></p>
+                  <p style="margin-top:10px;"><strong>Medication:</strong> <span id="outMeds">Sample item A, Sample item B</span></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel" id="panel-phc" role="tabpanel" aria-labelledby="tab-phc" tabindex="0">
+              <div class="controls">
+                <select id="phcSelect" aria-label="Select a PHC register">
+                  <option value="opd_emergency">OPD &amp; Emergency Register</option>
+                  <option value="consumables_hygiene">Consumables &amp; Hygiene Register</option>
+                  <option value="complaints_feedback">Complaints &amp; Feedback Register</option>
+                  <option value="staff_leave_reliever">Staff Leave &amp; Reliever Register</option>
+                  <option value="visitor">Visitor Register</option>
+                </select>
+                <span class="badge badge-ok">Daily Check Verified</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Register Identifier</th><th>Audit Scope</th><th>Export</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td id="phcKey">opd_emergency</td>
+                      <td id="phcEntry">Visit date, OPD number, patient details and assigned doctor.</td>
+                      <td><button class="btn btn-outline btn-sm" id="previewExportBtn" type="button">Preview fields</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="feedback-note" id="exportFeedback" role="status" aria-live="polite" hidden></div>
+            </div>
+          </div>
+
+          <div class="demo-cta-bar">
+            <span><strong>Want this pre-loaded with your clinic logo &amp; doctors?</strong> We set up your workspace during onboarding.</span>
+            <a class="btn btn-primary btn-sm" href="#onboarding">Request a demo</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities" aria-labelledby="capabilities-title">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Clinic features</span>
+          <h2 id="capabilities-title">Built for independent clinics and polyclinics</h2>
+          <p>Give each staff member access to the records they use during a shift.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <span class="feature-icon" aria-hidden="true">01</span>
+            <h3>Patient records and OPD tokens</h3>
+            <p>Find returning patients by medical record number and check which doctor is seeing them today.</p>
+          </article>
+          <article class="card">
+            <span class="feature-icon" aria-hidden="true">02</span>
+            <h3>Print + scan prescriptions</h3>
+            <p>Print an A4 or A5 slip and attach the handwritten prescription to the visit for the next follow-up.</p>
+          </article>
+          <article class="card">
+            <span class="feature-icon" aria-hidden="true">03</span>
+            <h3>Medicine stock and expiry dates</h3>
+            <p>See which batch expires first when dispensing medicine and check what needs reordering.</p>
+          </article>
+          <article class="card">
+            <span class="feature-icon" aria-hidden="true">04</span>
+            <h3>Daily collections and expenses</h3>
+            <p>Record fees as patients pay, attach receipts and check the day’s totals before closing.</p>
+          </article>
+          <article class="card">
+            <span class="feature-icon" aria-hidden="true">05</span>
+            <h3>Five PHC registers</h3>
+            <p>Export OPD, hygiene, complaints, staff leave, and visitor logs without re-typing.</p>
+          </article>
+          <article class="card">
+            <span class="feature-icon" aria-hidden="true">06</span>
+            <h3>Staff access controls</h3>
+            <p>Isolate clinic records and restrict modules by staff role and active permissions.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    
+
+    <section id="pricing" aria-labelledby="pricing-title">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Plans &amp; pricing</span>
+          <h2 id="pricing-title">Choose a plan for your clinic</h2>
+          <p>Ask for a quote on WhatsApp based on your team size and the features you need.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card pricing-card">
+            <span class="plan-label">Solo practice</span>
+            <h3>Solo Practitioner Basic</h3>
+            
+            <p>For one doctor, with appointments, EMR, digital prescriptions, earnings tracking, WhatsApp links, and PHC registers.</p>
+            <div class="cta-stack">
+              <a class="btn btn-outline" href="#onboarding" data-plan="Solo Practitioner Basic">Ask for pricing</a>
+              <a class="btn btn-outline btn-sm" href="/login">Existing Clinic Login</a>
+            </div>
+          </article>
+
+          <article class="card pricing-card featured">
+            <span class="plan-label">Up to 3 doctors</span>
+            <h3>Small Clinic Full Suite</h3>
+            
+            <p>Up to 3 doctors and 5 staff with OPD queue, medicine stock, accounts, reports, staff permissions, and all 5 PHC registers.</p>
+            <div class="cta-stack">
+              <a class="btn btn-primary" href="#onboarding" data-plan="Small Clinic Full Suite">Ask for pricing</a>
+              <a class="btn btn-outline btn-sm" href="/login">Existing Clinic Login</a>
+            </div>
+          </article>
+
+          <article class="card pricing-card">
+            <span class="plan-label">Custom setup</span>
+            <h3>Custom Clinic Plan</h3>
+            
+            <p>For polyclinics, custom workflows, migrations, and dedicated onboarding support scoped before billing.</p>
+            <div class="cta-stack">
+              <a class="btn btn-outline" href="#onboarding" data-plan="Custom Clinic Plan">Ask for pricing</a>
+              <a class="btn btn-outline btn-sm" href="/login">Existing Clinic Login</a>
+            </div>
+          </article>
+        </div>
+        <p class="pricing-note">No hidden lock-in. Final invoices depend on selected add-on modules, branch quotas, and agreed onboarding scope.</p>
+      </div>
+    </section>
+
+    <section id="onboarding" class="section-soft" aria-labelledby="onboarding-title">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">Get started</span>
+          <h2 id="onboarding-title">Request pricing or a free 15-minute demo</h2>
+          <p>Choose a plan and open WhatsApp to review your message. No patient information is needed.</p>
+        </div>
+
+        <div class="lead-box">
+          <form class="lead-form" id="onboardingForm" action="https://wa.me/923058537366" target="_blank" rel="noopener noreferrer">
+              <label>Request
+                <select name="request" id="request"><option>Free 15-minute demo</option><option>Price inquiry</option></select>
+              </label>
+              <label>Clinic or doctor name<input class="input" name="clinicName" maxlength="80" autocomplete="organization" pattern=".*[^ ].*" required /></label>
+              <label>City<input class="input" name="city" maxlength="60" autocomplete="address-level2" pattern=".*[^ ].*" required /></label>
+              <label>Plan<select id="planSelect" name="plan"><option>Small Clinic Full Suite</option><option>Solo Practitioner Basic</option><option>Custom Clinic Plan</option></select></label>
+              <label>Number of doctors (optional)<input class="input" name="doctors" type="number" min="1" max="999" /></label>
+              <button class="btn btn-primary" type="submit">Continue to WhatsApp ↗</button>
+              <div class="feedback-note" id="formFeedback" role="status" hidden></div>
+            </form>
+
+          <div class="lead-meta"><h3>What happens next</h3>
+            <p>1. Check your clinic details in WhatsApp and tap Send.</p>
+            <p>2. Our team will confirm your requirements and share a quote or arrange a demo.</p>
+            <p>3. For a demo, choose a workflow to explore, from patient check-in to PHC exports.</p>
+            <div class="wa-box"><strong>Prefer to chat directly?</strong><br><a href="https://wa.me/923058537366"><u>WhatsApp 0305 8537366</u></a></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">FAQ</span>
+          <h2 id="faq-title">Common clinic questions</h2>
+        </div>
+        <div class="faq-list">
+          <details id="demo-privacy"><summary>Where do my demo details go?</summary>
+          <p class="faq-answer">The sample screens run in your browser. Use fictional data only. The inquiry form opens WhatsApp with your clinic details in a draft. Tap Send to share it with Mareeez. Please leave out patient information.</p></details>
+          <details>
+            <summary>Which five PHC registers are supported?</summary>
+            <p class="faq-answer">OPD &amp; Emergency, Consumables &amp; Daily Hygiene, Complaints &amp; Feedback, Staff Leave &amp; Reliever, and Visitor registers with spreadsheet exports.</p>
+          </details>
+          <details>
+            <summary>Does my receptionist need IT training?</summary>
+            <p class="faq-answer">No. The queue and check-in screen is built for everyday clinic receptionists, and onboarding includes a short live walkthrough.</p>
+          </details>
+          <details>
+            <summary>Can we still print prescriptions and scan handwritten sheets?</summary>
+            <p class="faq-answer">Yes. Print A4 or A5 slips for consultation notes, then attach the scanned copy directly to the patient visit record.</p>
+          </details>
+          <details>
+            <summary>Can we import existing patient or medicine stock sheets?</summary>
+            <p class="faq-answer">Share your current Excel/CSV format during onboarding so our team can confirm import scope before you go live.</p>
+          </details>
+          <details>
+            <summary>How do existing admins sign in?</summary>
+            <p class="faq-answer">Use the <a href="/login"><u>Clinic Login</u></a> portal with your provisioned clinic credentials.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-inner">
+      <div><strong>Mareeez</strong> · Clinic management &amp; PHC compliance software for Pakistan.</div>
+      <div class="foot-links">
+        <a href="https://wa.me/923058537366">WhatsApp 0305 8537366</a>
+        <a href="/login">Login</a>
+        <a href="#demo-privacy">Demo privacy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const menuToggle = document.getElementById('menuToggle');
+    const navLinks = document.getElementById('primary-navigation');
+    function closeNavigation() {
+      navLinks.classList.remove('open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.setAttribute('aria-label', 'Open navigation');
+      menuToggle.textContent = '☰';
+    }
+    menuToggle.addEventListener('click', () => {
+      const isOpen = navLinks.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+      menuToggle.textContent = isOpen ? '×' : '☰';
+    });
+    navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', closeNavigation));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && navLinks.classList.contains('open')) {
+        closeNavigation();
+        menuToggle.focus();
+      }
+    });
+
+    const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+    const panels = Array.from(document.querySelectorAll('.panel'));
+    function activateTab(activeTab) {
+      tabs.forEach(tab => {
+        const selected = tab === activeTab;
+        tab.classList.toggle('active', selected);
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      panels.forEach(panel => {
+        panel.classList.toggle('active', panel.id === activeTab.getAttribute('aria-controls'));
+      });
+    }
+    tabs.forEach((btn, idx) => {
+      btn.addEventListener('click', () => activateTab(btn));
+      btn.addEventListener('keydown', event => {
+        const map = { ArrowRight: (idx + 1) % tabs.length, ArrowLeft: (idx - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 };
+        if (!(event.key in map)) return;
+        event.preventDefault();
+        tabs[map[event.key]].focus();
+        activateTab(tabs[map[event.key]]);
+      });
+    });
+
+    let nextToken = 44;
+    const queueBody = document.getElementById('queueBody');
+    document.getElementById('addTokenBtn').addEventListener('click', () => {
+      const name = document.getElementById('ptName').value.trim() || 'Walk-In Patient';
+      const complaint = document.getElementById('ptComplaint').value.trim() || 'General OPD';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>#${String(nextToken++).padStart(3, '0')}</td>
+        <td></td>
+        <td></td>
+        <td><span class="badge badge-warn">Waiting</span></td>
+        <td><button class="btn btn-outline btn-sm" data-action="toggle-status" type="button">Start Consult</button></td>
+      `;
+      tr.children[1].textContent = name;
+      tr.children[2].textContent = complaint;
+      queueBody.prepend(tr);
+      document.getElementById('ptName').value = '';
+      document.getElementById('ptComplaint').value = '';
+    });
+
+    queueBody.addEventListener('click', event => {
+      const btn = event.target.closest('[data-action="toggle-status"]');
+      if (!btn) return;
+      const row = btn.closest('tr');
+      const badge = row.querySelector('.badge');
+      if (badge.textContent === 'Waiting') {
+        badge.textContent = 'In Consultation';
+        badge.className = 'badge badge-ok';
+        btn.textContent = 'Complete';
+      } else {
+        badge.textContent = 'Completed';
+        badge.className = 'badge badge-ok';
+        btn.disabled = true;
+        btn.textContent = 'Completed';
+      }
+    });
+
+    document.getElementById('updateRxBtn').addEventListener('click', () => {
+      document.getElementById('outPatient').textContent = document.getElementById('rxPatient').value.trim() || '—';
+      document.getElementById('outVitals').textContent = document.getElementById('rxVitals').value.trim() || '—';
+      document.getElementById('outMeds').textContent = document.getElementById('rxMeds').value.trim() || '—';
+    });
+
+    const phcScope = {
+      opd_emergency: 'Visit date, OPD number, patient details and assigned doctor.',
+      consumables_hygiene: 'Daily sterilization, sanitizer, and supply verification logs.',
+      complaints_feedback: 'Logged patient grievances, escalation notes, and closure status.',
+      staff_leave_reliever: 'Shift coverage and reliever assignments mapped to active roster.',
+      visitor: 'Facility entry/exit log with contact and purpose fields.'
+    };
+    const phcSelect = document.getElementById('phcSelect');
+    const exportFeedback = document.getElementById('exportFeedback');
+    phcSelect.addEventListener('change', () => {
+      const key = phcSelect.value;
+      document.getElementById('phcKey').textContent = key;
+      document.getElementById('phcEntry').textContent = phcScope[key];
+      exportFeedback.hidden = true;
+    });
+    document.getElementById('previewExportBtn').addEventListener('click', () => {
+      exportFeedback.hidden = false;
+      exportFeedback.textContent = phcSelect.selectedOptions[0].text + ' — ' + phcScope[phcSelect.value] + ' Sign in to export clinic records.';
+    });
+
+    const planSelect = document.getElementById('planSelect');
+    document.querySelectorAll('[data-plan]').forEach(link => {
+      link.addEventListener('click', () => { planSelect.value = link.dataset.plan; document.getElementById('request').value = 'Price inquiry'; });
+    });
+
+    document.querySelectorAll('a[href="#onboarding"]:not([data-plan])').forEach(link => {
+      link.addEventListener('click', () => { document.getElementById('request').value = 'Free 15-minute demo'; });
+    });
+    document.querySelector('a[href="#demo-privacy"]').onclick = () => { document.getElementById('demo-privacy').open = true; };
+    const form = document.getElementById('onboardingForm');
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const message = ['Assalam o Alaikum Mareeez,', data.get('request'), 'Clinic: ' + data.get('clinicName').trim(),
+        'City: ' + data.get('city').trim(), 'Plan: ' + data.get('plan')];
+      if (data.get('doctors')) message.push('Doctors: ' + data.get('doctors'));
+      const url = form.action + '?text=' + encodeURIComponent(message.join('\n'));
+      const feedback = document.getElementById('formFeedback');
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = 'Open WhatsApp again';
+      link.style.textDecoration = 'underline';
+      feedback.replaceChildren('Tap Send in WhatsApp to finish. ', link);
+      feedback.hidden = false;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    });
+  </script>
+</body>
 </html>

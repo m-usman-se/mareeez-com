@@ -34,7 +34,7 @@ const navigation = [
   { id: 'settings', label: 'Clinic Settings', icon: Settings, permission: 'branding' },
   { id: 'super-admin', label: 'Platform clinics', icon: Building2, permission: 'super_admin' },
 ];
-const pathForPage = Object.fromEntries(navigation.map((item) => [item.id, item.id === 'dashboard' ? '/' : `/${item.id}`]));
+const pathForPage = Object.fromEntries(navigation.map((item) => [item.id, `/${item.id}`]));
 pathForPage.login = '/login';
 const pageForPath = Object.fromEntries(Object.entries(pathForPage).map(([page, path]) => [path, page]));
 const permissionsList = [
@@ -391,7 +391,7 @@ export default function App() {
   const selectPage = useCallback((page, options = {}) => {
     if (options.phcTab) setPhcInitialTab(options.phcTab);
     if (options.patientsTab) setPatientsTab(options.patientsTab);
-    const path = pathForPage[page] || '/';
+    const path = pathForPage[page] || '/dashboard';
     if (window.location.pathname !== path) window.history.pushState({}, '', path);
     transitionToPage(page);
   }, [transitionToPage]);
@@ -689,7 +689,7 @@ function AuthPage({ onLogin }) {
           <h1>Smart Clinic Management,<br />Zero PHC Tension.</h1>
           <p className="auth-subtagline">Handwrite as usual, digitize in seconds.</p>
           <p>Built for independent clinics (1–3 doctors) in Pakistan with daily OPD tokens, instant Rx print-and-scan, and all 5 exact PHC registers.</p>
-          <div className="auth-plan-pill"><ShieldCheck size={15} /> <a href="/welcome#pricing">Explore plans &amp; request pricing</a></div>
+          <div className="auth-plan-pill"><ShieldCheck size={15} /> <a href="/#pricing">Explore plans &amp; request pricing</a></div>
           <div className="auth-trust"><ShieldCheck size={17} /> Tenant-isolated, audit-ready &amp; PKR-localized.</div>
         </div>
         <div className="auth-decoration decoration-one" />
@@ -699,7 +699,7 @@ function AuthPage({ onLogin }) {
       <div className="auth-panel"><form className="auth-form" onSubmit={submit}><div className="auth-form-icon"><BrandLogo size={38} /></div><span className="eyebrow">WELCOME TO MAREEEZ.COM</span><h2>Sign in to your clinic</h2><p>Clinic Management &amp; Compliance Platform. Clinic accounts are provisioned by the Super Admin.</p>
         <label>Email address<input name="email" type="email" autoComplete="username" required aria-invalid={Boolean(fieldErrors.email)} placeholder="you@clinic.com" />{fieldErrors.email && <small className="field-error">{fieldErrors.email}</small>}</label><label>Password<input name="password" type="password" autoComplete="current-password" required aria-invalid={Boolean(fieldErrors.password)} placeholder="Enter your password" />{fieldErrors.password && <small className="field-error">{fieldErrors.password}</small>}</label>
         {error && <div className="auth-error" role="alert">{error}</div>}<button className="primary-button auth-submit" disabled={busy}>{busy ? 'Please wait…' : 'Sign in'}<ArrowRight size={16} /></button>
-      </form><div className="auth-legal"><a href="/welcome" style={{ textDecoration: "underline" }}>New to Mareeez? View features, pricing &amp; demo</a></div></div>
+      </form><div className="auth-legal"><a href="/" style={{ textDecoration: "underline" }}>New to Mareeez? View features, pricing &amp; demo</a></div></div>
     </div>
   );
 }
