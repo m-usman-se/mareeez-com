@@ -190,9 +190,14 @@ const landingPageForUser = (user) => user.role === 'super_admin'
   : navigation.find((item) => item.id !== 'super-admin' && hasPermission(user.permissions, item.permission))?.id || 'dashboard';
 
 export default function App() {
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('clinic-user') || 'null'); } catch { return null; }
-  });
+  const [user, setUser] = useState(null);
+  useEffect(() => {
+    const refreshSession = event => {
+      if (event.key === 'clinic-token' || event.key === null) window.location.reload();
+    };
+    window.addEventListener('storage', refreshSession);
+    return () => window.removeEventListener('storage', refreshSession);
+  }, []);
   const [authReady, setAuthReady] = useState(() => !localStorage.getItem('clinic-token'));
   const [active, setActive] = useState(() => pageForPath[window.location.pathname] || 'not-found');
   const [records, setRecords] = useState([]);
@@ -352,6 +357,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [transitionToPage]);
   useEffect(() => {
+    if (!authReady) return;
     if (!user && active !== 'login') {
       window.history.replaceState({}, '', '/login');
       setActive('login');
@@ -360,7 +366,7 @@ export default function App() {
       window.history.replaceState({}, '', pathForPage[page]);
       transitionToPage(page);
     }
-  }, [user, active, transitionToPage]);
+  }, [authReady, user, active, transitionToPage]);
   useEffect(() => {
     if (!toast) return undefined;
     const timer = setTimeout(() => setToast(null), 3200);
@@ -379,14 +385,22 @@ export default function App() {
     };
   }, []);
 
-  const logout = () => {
+  const logout = async () => {
+    const token = localStorage.getItem('clinic-token');
     localStorage.removeItem('clinic-token');
     localStorage.removeItem('clinic-user');
     setUser(null);
-    setRecords([]);
-    setAvatarMenuOpen(false);
-    window.history.pushState({}, '', '/login');
-    setActive('login');
+    setAuthReady(false);
+    if (token) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      const revoked = await fetch(api.defaults.baseURL.replace(/\/$/, '') + '/auth/logout', {
+        method: 'POST', signal: controller.signal, keepalive: true, headers: { Authorization: 'Bearer ' + token },
+      }).then(res => res.ok).catch(() => false);
+      clearTimeout(timer);
+      if (!revoked) window.alert('Signed out locally. Other sessions may still be active.');
+    }
+    window.location.replace('/login');
   };
   const selectPage = useCallback((page, options = {}) => {
     if (options.phcTab) setPhcInitialTab(options.phcTab);
@@ -710,7 +724,7 @@ function ProfileDropdown({ user, onProfile, onLogout }) {
     <div className="account-badges"><span className="role-pill">{roleLabel(user.role)}</span><span>{user.clinicName || 'Platform Console'}</span></div>
     <button className="account-menu-item" role="menuitem" onClick={onProfile}><UserRound size={16} /> Profile & Password</button>
     <div className="account-divider" />
-    <button className="account-menu-item logout-item" role="menuitem" onClick={onLogout}><LogOut size={16} /> Sign Out / Logout</button>
+    <button className="account-menu-item logout-item" role="menuitem" onClick={onLogout}><LogOut size={16} /> Sign out on all devices</button>
   </div>;
 }
 
@@ -861,6 +875,47 @@ function ClinicSettingsPage({ user, onSaved }) {
       <div className="settings-actions"><span>Saved branding appears on printable documents.</span><button className="primary-button" disabled={saving}>{saving ? 'Saving…' : 'Save clinic settings'}<Check size={15} /></button></div>
     </form>
   </div>;
+}
+
+function RecoveryPanel() {
+  const [snapshots, setSnapshots] = useState(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    try {
+      const { data } = await api.get('/super-admin/backups');
+      setSnapshots(data);
+      setMessage('');
+    } catch { setMessage('Could not check backup status.'); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  async function download(day) {
+    setBusy(true);
+    try {
+      const { data } = await api.get('/super-admin/backups/' + day, { responseType: 'blob' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(data);
+      link.download = 'mareeez-' + day + '.mrz';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      setMessage('Keep the encrypted file outside Atlas and store BACKUP_KEY separately.');
+    } catch { setMessage('Download failed. Check the server logs and retry.'); }
+    finally { setBusy(false); }
+  }
+  const latest = snapshots?.entries?.[0];
+  const stale = latest && Date.now() - Date.parse(latest.verifiedAt) > 36 * 3600000;
+  return <section style={{padding:'16px',border:'1px solid #ccdbdf',borderRadius:12,background:'white',marginBottom:18}}>
+    <strong>Database recovery · all clinics</strong>
+    <p role="status">{!snapshots ? 'Checking…' : !snapshots.enabled ? 'Backups disabled' : !latest ? 'No verified backup yet' :
+      (stale ? 'Overdue. Last verified ' : 'Last verified ') + new Date(latest.verifiedAt).toLocaleString()}</p>
+    <p>Last three active days on this cluster. Download a copy for separate storage.</p>
+    <div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:8}}>
+      <button className="secondary-button" type="button" onClick={load}>Refresh status</button>
+      {snapshots?.entries.map(item => <button className="secondary-button" type="button" key={item._id}
+        disabled={busy} onClick={() => download(item._id)}>Download {item._id}</button>)}
+    </div>
+    {message && <p role="status">{message}</p>}
+  </section>;
 }
 
 function SuperAdminDashboard({ onToast }) {
@@ -1045,6 +1100,7 @@ function SuperAdminDashboard({ onToast }) {
 
   const visibleClinics = clinics.filter((clinic) => `${clinic.name} ${clinic.email} ${clinic.planTier || clinic.subscriptionPlan}`.toLowerCase().includes(search.toLowerCase()));
   return <div className="super-admin-page">
+    <RecoveryPanel />
     <div className="page-heading"><div><div className="eyebrow">PLATFORM OPERATIONS</div><h1>Super Admin Console</h1><p>Provision tenants, module entitlements, and clinic subscriptions.</p></div><button className="primary-button" onClick={() => openClinicPlan()}><Plus size={16} /> Create clinic</button></div>
     {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError('')} aria-label="Dismiss"><X size={16} /></button></div>}
     {credentials && <section className="credentials-card"><div className="credentials-mark"><Check size={18} /></div><div className="credentials-copy"><b>{credentials.heading}</b><span>{credentials.clinicName ? `${credentials.clinicName} · ` : ''}{credentials.name} · {credentials.email}</span><code>{credentials.password}</code></div><button className="secondary-button copy-button" onClick={async () => {

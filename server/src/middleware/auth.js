@@ -18,7 +18,7 @@ export async function authenticate(req, res, next) {
   const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
   if (!token) return res.status(401).json({ message: 'Authentication required' });
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     const user = await User.findById(payload.sub).select('name email role clinicId permissions staffTitle tokenVersion');
     if (!user) return res.status(401).json({ message: 'Session is no longer valid' });
     if (legacyRoles[user.role]) {
@@ -78,7 +78,9 @@ export function requirePermission(permission) {
 }
 
 export function requireActiveSubscription(req, res, next) {
-  if (req.user?.role === 'super_admin') return next();
+  if (!req.clinic || !req.user?.clinicId || req.user.role === 'super_admin') {
+    return res.status(403).json({ message: 'A clinic account is required.' });
+  }
   if (subscriptionStatus(req.clinic) === 'Expired') {
     return res.status(402).json({ code: 'SUBSCRIPTION_EXPIRED', message: 'Your clinic subscription has expired.' });
   }

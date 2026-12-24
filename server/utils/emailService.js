@@ -2,7 +2,7 @@ const RESEND_URL = 'https://api.resend.com/emails';
 const DEFAULT_FROM = 'onboarding@resend.dev';
 const REQUEST_TIMEOUT_MS = 8000;
 
-export function sendWelcomeEmail({ to, name, role, clinicName, password }) {
+export function sendWelcomeEmail({ to, name, role, clinicName }) {
   return prepareAndDeliver(() => {
     const loginUrl = safeUrl(`${(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '')}/login`);
     return {
@@ -15,12 +15,11 @@ export function sendWelcomeEmail({ to, name, role, clinicName, password }) {
           ${detailRow('Role', role)}
           ${detailRow('Clinic', clinicName)}
           ${detailRow('Login email', to)}
-          ${detailRow('Temporary password', password)}
         </table>
         ${loginButton(loginUrl)}
-        <p style="color:#64748b;font-size:13px">Please sign in and change your temporary password.</p>
+        <p style="color:#64748b;font-size:13px">Get your temporary password directly from your administrator and change it after sign-in.</p>
       `),
-      text: `Welcome to mareeez.com, ${name}.\nRole: ${role}\nClinic: ${clinicName}\nLogin email: ${to}\nTemporary password: ${password}\nSign in: ${loginUrl}`,
+      text: `Welcome to mareeez.com, ${name}.\nRole: ${role}\nClinic: ${clinicName}\nLogin email: ${to}\nGet your temporary password directly from your administrator.\nSign in: ${loginUrl}`,
     };
   });
 }

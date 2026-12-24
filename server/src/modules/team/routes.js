@@ -57,7 +57,6 @@ router.post('/', asyncRoute(async (req, res) => {
     name: user.name,
     role: staffTitle ? `Staff - ${staffTitle}` : 'Staff',
     clinicName: req.clinic.displayName || req.clinic.name,
-    password,
   });
   res.status(201).json(publicMember(user));
 }));

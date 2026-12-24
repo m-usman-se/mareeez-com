@@ -45,6 +45,11 @@ router.post('/login', asyncRoute(async (req, res) => {
   res.json({ token: sign(user), user: publicUser(user, clinic) });
 }));
 
+router.post('/logout', authenticate, asyncRoute(async (req, res) => {
+  await User.updateOne({ _id: req.user._id, tokenVersion: req.user.tokenVersion }, { $inc: { tokenVersion: 1 } });
+  res.sendStatus(204);
+}));
+
 router.get('/me', authenticate, (req, res) => res.json({ user: publicUser(req.user, req.clinic) }));
 
 router.patch('/change-password', authenticate, asyncRoute(async (req, res) => {

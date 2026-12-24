@@ -28,6 +28,12 @@ import { asyncRoute, rejectMongoOperators } from './middleware/sanitize.js';
 const app = express();
 const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
 app.disable('x-powered-by');
+// Render terminates connections at its reverse proxy. Keep direct local requests untrusted.
+if (process.env.RENDER === 'true') app.set('trust proxy', 1);
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  next();
+});
 app.set('query parser', 'simple');
 app.use(helmet());
 const configuredOrigins = [
@@ -73,7 +79,12 @@ app.get('/uploads/clinic-logos/:filename', helmet.crossOriginResourcePolicy({ po
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'mareeez-clinic-api' }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 600, standardHeaders: true, legacyHeaders: false }));
-app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false }), authRoutes);
+app.post('/api/auth/login', rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 30, skipSuccessfulRequests: true,
+  standardHeaders: true, legacyHeaders: false,
+  message: { message: 'Too many unsuccessful sign-ins. Try again in 15 minutes.' },
+}));
+app.use('/api/auth', authRoutes);
 app.use('/api', authenticate);
 app.use('/api/super-admin', requireSuperAdmin, superAdminRoutes);
 app.use('/api', requireActiveSubscription);
@@ -102,11 +113,12 @@ app.use((error, req, res, next) => {
   if (error.name === 'CastError') {
     return res.status(400).json({ message: 'One or more fields contain an invalid value.', fieldErrors: { [error.path || 'input']: 'Enter a valid value.' } });
   }
-  if (error.status === 400) return res.status(400).json({ message: error.message || 'Invalid request.' });
+  if (error.status === 413) return res.status(413).json({ message: 'Request is too large.' });
+  if (error.status === 400) return res.status(400).json({ message: 'Invalid request.' });
   if (error.code === 11000) return res.status(409).json({ message: 'A record with that unique value already exists' });
   if (error.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ message: 'Uploaded file exceeds the maximum allowed size' });
   if (error.name === 'MulterError') return res.status(400).json({ message: 'The uploaded file or form fields are invalid.' });
-  console.error('Unhandled API error', { name: error.name, code: error.code, method: req.method, path: req.path });
+  console.error('Unhandled API error', { name: error.name, code: error.code, method: req.method });
   res.status(500).json({ message: 'An unexpected server error occurred' });
 });
 

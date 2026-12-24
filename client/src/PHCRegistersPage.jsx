@@ -273,7 +273,7 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(href);
+      setTimeout(() => URL.revokeObjectURL(href), 60000);
       onToast('PHC Excel sheet exported');
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Unable to export PHC register.');

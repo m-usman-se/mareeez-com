@@ -7,6 +7,12 @@ api.interceptors.request.use((config) => {
   return config;
 });
 api.interceptors.response.use((response) => response, (error) => {
+  const sentToken = error.config?.headers?.Authorization;
+  if (error.response?.status === 401 && sentToken && sentToken === 'Bearer ' + localStorage.getItem('clinic-token')) {
+    localStorage.removeItem('clinic-token');
+    localStorage.removeItem('clinic-user');
+    window.location.replace('/login');
+  }
   if (error.response?.status === 402 && error.response?.data?.code === 'SUBSCRIPTION_EXPIRED') {
     window.dispatchEvent(new Event('clinic-subscription-expired'));
   } else if (error.response?.status === 403
@@ -25,7 +31,7 @@ export async function downloadReport(name, params = {}) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(href);
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
 }
 
 export default api;

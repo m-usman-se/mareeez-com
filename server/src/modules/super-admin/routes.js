@@ -1,3 +1,5 @@
+import { readSnapshot } from '../../recovery.js';
+import { rateLimit } from 'express-rate-limit';
 import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
 import { Clinic, Doctor, User, moduleKeys, permissionsForRole } from '../../models/index.js';
@@ -18,6 +20,20 @@ const planModules = {
   Custom: moduleKeys,
 };
 const staffRoles = ['Receptionist', 'Clinic Manager', 'Accountant'];
+
+// Mounted only after authentication and requireSuperAdmin. No restore over HTTP.
+router.get('/backups', asyncRoute(async (req, res) => {
+  const entries = await User.db.db.collection('recovery_v1')
+    .find({}, { projection: { verifiedAt: 1 } }).sort({ _id: -1 }).limit(3).toArray();
+  res.json({ enabled: Boolean(process.env.BACKUP_KEY), entries });
+}));
+
+router.get('/backups/:day', rateLimit({ windowMs: 60000, limit: 3 }), asyncRoute(async (req, res) => {
+  const day = req.params.day;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return res.sendStatus(400);
+  const archive = await readSnapshot(User.db.db, day);
+  res.attachment('mareeez-' + day + '.mrz').type('application/octet-stream').send(archive);
+}));
 
 router.get('/clinics', asyncRoute(async (req, res) => {
   const clinics = await Clinic.find().sort({ createdAt: -1 }).lean();
@@ -97,7 +113,6 @@ router.post('/clinics', asyncRoute(async (req, res) => {
     name: admin.name,
     role: 'Clinic Admin',
     clinicName: clinic.name,
-    password: initialPassword,
   });
   res.status(201).json({
     clinic,
