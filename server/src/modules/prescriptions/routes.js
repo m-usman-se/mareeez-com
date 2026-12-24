@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Appointment, Doctor, Patient, Prescription } from '../../models/index.js';
@@ -91,10 +90,8 @@ router.post('/:id/slip', allow('clinic_admin', 'staff'), receiveSlip, asyncRoute
   if (!req.file) return sendValidationError(res, { slip: 'Attach a scanned image (JPG, PNG, WebP) or PDF slip.' });
   const type = validSlipFile(req.file);
   if (!type) return sendValidationError(res, { slip: 'Prescription slip must be a valid JPEG, PNG, WebP image or PDF.' });
-  await mkdir(slipDir, { recursive: true });
   const filename = `${randomUUID()}.${type.extension}`;
-  await writeFile(path.join(slipDir, filename), req.file.buffer, { flag: 'wx' });
-  const previousFile = existing.slipFile;
+  existing.slipFileData = req.file.buffer;
   existing.slipFile = filename;
   existing.slipOriginalName = String(req.file.originalname || filename).slice(0, 180);
   existing.slipMimeType = type.mimeType;
@@ -105,25 +102,26 @@ router.post('/:id/slip', allow('clinic_admin', 'staff'), receiveSlip, asyncRoute
     existing.diagnosis = req.body.diagnosis.trim().slice(0, maxText.diagnosis);
   }
   await existing.save();
-  if (previousFile) {
-    try {
-      await unlink(path.join(slipDir, path.basename(previousFile)));
-    } catch (error) {
-      if (error.code !== 'ENOENT') console.error('Unable to remove replaced prescription slip', { name: error.name, code: error.code });
-    }
-  }
-  res.json(await existing.populate([
+  await existing.populate([
     { path: 'patientId', select: 'name patientId age ageMonths gender phone relationName cnic address' },
     { path: 'doctorId', select: 'name specialization' },
     { path: 'appointmentId', select: 'tokenNumber startsAt status patientName patientPhone visitType visitNumber relationName patientCnic patientAddress' },
-  ]));
+  ]);
+  res.json(withoutSlipData(existing));
 }));
+
+function withoutSlipData(record) {
+  const result = record.toObject();
+  delete result.slipFileData;
+  return result;
+}
 
 router.get('/:id/slip', asyncRoute(async (req, res) => {
   if (!isObjectId(req.params.id)) return res.status(400).json({ message: 'Prescription ID is invalid.' });
-  const prescription = await Prescription.findOne({ _id: req.params.id, clinicId: req.user.clinicId });
+  const prescription = await Prescription.findOne({ _id: req.params.id, clinicId: req.user.clinicId }).select('+slipFileData');
   if (!prescription?.slipFile) return res.status(404).json({ message: 'Scanned prescription slip not found.' });
   if (prescription.slipMimeType) res.type(prescription.slipMimeType);
+  if (prescription.slipFileData) return res.send(Buffer.from(prescription.slipFileData));
   res.sendFile(path.join(slipDir, path.basename(prescription.slipFile)), (error) => {
     if (error && !res.headersSent) res.status(404).json({ message: 'Prescription slip file not found.' });
   });
@@ -133,18 +131,13 @@ router.delete('/:id/slip', allow('clinic_admin', 'staff'), asyncRoute(async (req
   if (!isObjectId(req.params.id)) return res.status(400).json({ message: 'Prescription ID is invalid.' });
   const prescription = await Prescription.findOne({ _id: req.params.id, clinicId: req.user.clinicId });
   if (!prescription?.slipFile) return res.status(404).json({ message: 'Scanned prescription slip not found.' });
-  const previousFile = prescription.slipFile;
+  prescription.slipFileData = undefined;
   prescription.slipFile = '';
   prescription.slipOriginalName = '';
   prescription.slipMimeType = '';
   prescription.slipUploadedAt = null;
   if (prescription.medicines?.length) prescription.recordType = 'digital';
   await prescription.save();
-  try {
-    await unlink(path.join(slipDir, path.basename(previousFile)));
-  } catch (error) {
-    if (error.code !== 'ENOENT') console.error('Unable to delete prescription slip file', { name: error.name, code: error.code });
-  }
   res.json({ message: 'Scanned slip removed.' });
 }));
 
@@ -225,9 +218,7 @@ async function createPrescriptionRecord(req, res, requireSlipFile) {
       sendValidationError(res, { slip: 'Prescription slip must be a valid JPEG, PNG, WebP image or PDF.' });
       return null;
     }
-    await mkdir(slipDir, { recursive: true });
     slipFile = `${randomUUID()}.${type.extension}`;
-    await writeFile(path.join(slipDir, slipFile), req.file.buffer, { flag: 'wx' });
     slipOriginalName = String(req.file.originalname || slipFile).slice(0, 180);
     slipMimeType = type.mimeType;
     slipUploadedAt = new Date();
@@ -244,25 +235,21 @@ async function createPrescriptionRecord(req, res, requireSlipFile) {
 
   const allowEmptyMedicines = Boolean(slipFile || req.body.recordType === 'handwritten_scan');
   if (!allowEmptyMedicines && (medicines.length < 1 || medicines.length > 50)) {
-    if (slipFile) await safeUnlink(slipFile);
     sendValidationError(res, { medicines: 'Add between 1 and 50 medicines or attach a scanned prescription slip.' });
     return null;
   }
   if (medicines.length > 50 || medicines.some((item) => !item.name || item.name.length > 120 || !item.dosage || item.dosage.length > 80
     || !timings.includes(item.timing) || !item.duration || item.duration.length > 80)) {
-    if (slipFile) await safeUnlink(slipFile);
     sendValidationError(res, { medicines: 'Check each medicine name, dosage pattern, meal timing, and duration.' });
     return null;
   }
   const medicineErrors = validateMedicineRows(medicines, timings);
   if (medicines.length && Object.keys(medicineErrors).length) {
-    if (slipFile) await safeUnlink(slipFile);
     return sendValidationError(res, medicineErrors);
   }
 
   for (const field of Object.keys(maxText)) {
     if (req.body[field] !== undefined && (typeof req.body[field] !== 'string' || req.body[field].length > maxText[field])) {
-      if (slipFile) await safeUnlink(slipFile);
       sendValidationError(res, { [field]: `${field} must be text no longer than ${maxText[field]} characters.` });
       return null;
     }
@@ -274,20 +261,17 @@ async function createPrescriptionRecord(req, res, requireSlipFile) {
       : new Date(req.body.nextFollowUpAt)
     : null;
   if (req.body.nextFollowUpAt && dateError(req.body.nextFollowUpAt)) {
-    if (slipFile) await safeUnlink(slipFile);
     sendValidationError(res, { nextFollowUpAt: 'Follow-up date is invalid.' });
     return null;
   }
 
   const validatedVitals = validateVitalsRules(parsedVitals || {});
   if (!validatedVitals.values) {
-    if (slipFile) await safeUnlink(slipFile);
     return sendValidationError(res, validatedVitals.fieldErrors, 'Correct the vital sign values.');
   }
   const vitals = validatedVitals.values;
 
   if (req.body.patientName !== undefined && personNameError(req.body.patientName, { required: false })) {
-    if (slipFile) await safeUnlink(slipFile);
     return sendValidationError(res, { patientName: 'Enter a valid patient name.' });
   }
 
@@ -295,46 +279,33 @@ async function createPrescriptionRecord(req, res, requireSlipFile) {
     ? (medicines.length ? 'combined' : 'handwritten_scan')
     : 'digital';
 
-  try {
-    const prescription = await Prescription.create({
-      clinicId: req.user.clinicId,
-      patientId: patient?._id,
-      patientName: patient?.name || appointment?.patientName || normalizePersonName(req.body.patientName || ''),
-      doctorId: doctor._id,
-      appointmentId: appointment?._id,
-      recordType,
-      vitals,
-      complaints: (req.body.complaints || '').trim(),
-      diagnosis: (req.body.diagnosis || '').trim(),
-      medicines,
-      advice: (req.body.advice || '').trim(),
-      notes: (req.body.notes || '').trim(),
-      nextFollowUpAt: followUp,
-      slipFile,
-      slipOriginalName,
-      slipMimeType,
-      slipUploadedAt,
-      createdBy: req.user._id,
-    });
-    return await prescription.populate([
-      { path: 'patientId', select: 'name patientId age ageMonths gender phone relationName cnic address' },
-      { path: 'doctorId', select: 'name specialization' },
-      { path: 'appointmentId', select: 'tokenNumber startsAt status patientName patientPhone visitType visitNumber relationName patientCnic patientAddress' },
-    ]);
-  } catch (error) {
-    if (slipFile) await safeUnlink(slipFile);
-    throw error;
-  }
-}
-
-async function safeUnlink(filename) {
-  try {
-    await unlink(path.join(slipDir, path.basename(filename)));
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      console.error('Unable to remove temporary prescription slip', { name: error.name, code: error.code });
-    }
-  }
+  const prescription = await Prescription.create({
+    clinicId: req.user.clinicId,
+    patientId: patient?._id,
+    patientName: patient?.name || appointment?.patientName || normalizePersonName(req.body.patientName || ''),
+    doctorId: doctor._id,
+    appointmentId: appointment?._id,
+    recordType,
+    vitals,
+    complaints: (req.body.complaints || '').trim(),
+    diagnosis: (req.body.diagnosis || '').trim(),
+    medicines,
+    advice: (req.body.advice || '').trim(),
+    notes: (req.body.notes || '').trim(),
+    nextFollowUpAt: followUp,
+    slipFile,
+    slipFileData: req.file?.buffer,
+    slipOriginalName,
+    slipMimeType,
+    slipUploadedAt,
+    createdBy: req.user._id,
+  });
+  await prescription.populate([
+    { path: 'patientId', select: 'name patientId age ageMonths gender phone relationName cnic address' },
+    { path: 'doctorId', select: 'name specialization' },
+    { path: 'appointmentId', select: 'tokenNumber startsAt status patientName patientPhone visitType visitNumber relationName patientCnic patientAddress' },
+  ]);
+  return withoutSlipData(prescription);
 }
 
 function receiveSlip(req, res, next) {

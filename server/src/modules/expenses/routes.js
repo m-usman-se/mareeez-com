@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Expense } from '../../models/index.js';
@@ -56,15 +55,15 @@ router.post('/', upload.single('receipt'), asyncRoute(async (req, res) => {
   if (req.file) {
     const type = validImageOrPdf(req.file);
     if (!type) return sendValidationError(res, { receipt: 'Receipt must be a valid PDF, JPEG, or PNG file.' });
-    await mkdir(receiptDir, { recursive: true });
     receipt = `${randomUUID()}.${type.extension}`;
-    await writeFile(path.join(receiptDir, receipt), req.file.buffer, { flag: 'wx' });
   }
   const expense = await Expense.create({
     clinicId: req.user.clinicId, createdBy: req.user._id, category, amount: Number(amount),
-    date: new Date(date), paymentMethod, notes: notes?.trim() || '', receipt,
+    date: new Date(date), paymentMethod, notes: notes?.trim() || '', receipt, receiptData: req.file?.buffer,
   });
-  res.status(201).json(expense);
+  const result = expense.toObject();
+  delete result.receiptData;
+  res.status(201).json(result);
 }));
 
 router.patch('/:id', allow('clinic_admin'), asyncRoute(async (req, res) => {
@@ -92,8 +91,9 @@ router.delete('/:id', allow('clinic_admin'), asyncRoute(async (req, res) => {
 }));
 
 router.get('/:id/receipt', asyncRoute(async (req, res) => {
-  const expense = await Expense.findOne({ _id: req.params.id, clinicId: req.user.clinicId });
+  const expense = await Expense.findOne({ _id: req.params.id, clinicId: req.user.clinicId }).select('+receiptData');
   if (!expense?.receipt) return res.status(404).json({ message: 'Receipt not found' });
+  if (expense.receiptData) return res.type(path.extname(expense.receipt)).send(Buffer.from(expense.receiptData));
   res.sendFile(path.join(receiptDir, path.basename(expense.receipt)), (error) => {
     if (error && !res.headersSent) res.status(404).json({ message: 'Receipt file not found' });
   });

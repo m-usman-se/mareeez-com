@@ -47,6 +47,7 @@ export const Clinic = model('Clinic', new Schema({
   displayName: { type: String, trim: true, default: '' },
   tagline: { type: String, trim: true, default: '' },
   specialties: { type: String, trim: true, default: '' },
+  logoData: { type: Buffer, select: false },
   logo: { type: String, default: '' },
   footerNote: { type: String, trim: true, default: '' },
   renewalContact: { type: String, trim: true, default: '', validate: { validator: isValidOptionalPhone, message: 'Renewal contact must be an 11-digit Pakistani mobile number starting with 03.' } },
@@ -224,6 +225,7 @@ export const Expense = model('Expense', new Schema({
   date: { type: Date, required: true },
   paymentMethod: { type: String, enum: ['Cash', 'Bank', 'Online'], required: true },
   notes: String,
+  receiptData: { type: Buffer, select: false },
   receipt: String,
   createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
 }, { timestamps: true }));
@@ -282,6 +284,7 @@ export const Prescription = model('Prescription', new Schema({
   advice: { type: String, trim: true, default: '' },
   notes: { type: String, trim: true, default: '' },
   nextFollowUpAt: { type: Date, default: null, index: true },
+  slipFileData: { type: Buffer, select: false },
   slipFile: { type: String, default: '' },
   slipOriginalName: { type: String, default: '' },
   slipMimeType: { type: String, default: '' },

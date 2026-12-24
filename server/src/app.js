@@ -22,7 +22,8 @@ import brandingRoutes from './modules/branding/routes.js';
 import prescriptionRoutes from './modules/prescriptions/routes.js';
 import phcRegisterRoutes from './modules/phc-registers/routes.js';
 import { authenticate, requireActiveSubscription, requirePermission, requireSuperAdmin } from './middleware/auth.js';
-import { rejectMongoOperators } from './middleware/sanitize.js';
+import { Clinic } from './models/index.js';
+import { asyncRoute, rejectMongoOperators } from './middleware/sanitize.js';
 
 const app = express();
 const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -61,6 +62,14 @@ app.use(
   helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }),
   express.static(path.resolve(serverDirectory, '../uploads/clinic-logos'), { dotfiles: 'deny', index: false, maxAge: '1d' }),
 );
+
+app.get('/uploads/clinic-logos/:filename', helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }), asyncRoute(async (req, res) => {
+  const { filename } = req.params;
+  if (!/^[a-f0-9]{36}\.(png|jpe?g|webp)$/.test(filename)) return res.sendStatus(404);
+  const clinic = await Clinic.findOne({ logo: filename }).select('+logoData');
+  if (!clinic?.logoData) return res.sendStatus(404);
+  res.type(path.extname(filename)).send(Buffer.from(clinic.logoData));
+}));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'mareeez-clinic-api' }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 600, standardHeaders: true, legacyHeaders: false }));
