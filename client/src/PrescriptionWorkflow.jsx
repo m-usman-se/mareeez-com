@@ -1,3 +1,4 @@
+import './clinical.css';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity, ArrowDownToLine, ArrowRight, Camera, Check, Eye, FileImage,
@@ -14,6 +15,45 @@ const doctorLabel = (name) => /^dr\.?\s/i.test(name || '') ? name : `Dr. ${name 
 const resolveMediaUrl = (value, apiBase) => value
   ? (/^https?:\/\//i.test(value) ? value : `${apiBase.replace(/\/api\/?$/, '')}${value}`)
   : '';
+
+function DoctorField({ doctors, doctorId, onChange, error, required = false }) {
+  return (
+    <label className={required ? 'field-control full-width' : 'field-control'}>
+      Doctor
+      <select required={required} value={doctorId} aria-invalid={Boolean(error)} onChange={event => onChange(event.target.value)}>
+        <option value="">Select doctor</option>
+        {doctors.map(doctor => (
+          <option value={doctor._id} key={doctor._id}>{doctorLabel(doctor.name)} · {doctor.specialization}</option>
+        ))}
+      </select>
+      {error && <small className="field-error">{error}</small>}
+    </label>
+  );
+}
+
+function VitalFields({ vitals, setVitals, fieldErrors, setFieldErrors }) {
+  return (
+    <div className="vitals-grid">
+      {[['bloodPressure', 'BP (e.g. 120/80)', 'text'], ['temperatureF', 'Temp (°F)', 'number'], ['pulse', 'Pulse', 'number'], ['weightKg', 'Weight (kg)', 'number'], ['bloodSugar', 'Blood sugar', 'text']].map(([key, label, type]) => (
+        <label className="field-control" key={key}>
+          {label}
+          <input
+            type={type}
+            min={type === 'number' ? 0 : undefined}
+            step={type === 'number' ? 'any' : undefined}
+            aria-invalid={Boolean(fieldErrors[key] || fieldErrors[`vitals.${key}`])}
+            value={vitals[key]}
+            onChange={(event) => {
+              setVitals((current) => ({ ...current, [key]: event.target.value }));
+              setFieldErrors((current) => { const next = { ...current }; delete next[key]; delete next[`vitals.${key}`]; return next; });
+            }}
+          />
+          {(fieldErrors[key] || fieldErrors[`vitals.${key}`]) && <small className="field-error">{fieldErrors[key] || fieldErrors[`vitals.${key}`]}</small>}
+        </label>
+      ))}
+    </div>
+  );
+}
 
 export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onViewSlip }) {
   const [tab, setTab] = useState(context.initialTab || 'pad');
@@ -43,20 +83,26 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
 
+  const [doctorRevision, retryDoctors] = React.useReducer(n => n + 1, 0);
+  const [doctorStatus, setDoctorStatus] = useState('loading');
   useEffect(() => {
+    if (context.existingPrescriptionId) return;
+    setDoctorStatus('loading');
     const controller = new AbortController();
     api.get('/prescriptions/doctors', { signal: controller.signal })
       .then(({ data }) => {
         if (!Array.isArray(data)) throw new Error('The server returned an invalid doctor list.');
+        if (controller.signal.aborted) return;
+        setDoctorStatus(data.length ? 'ready' : 'empty');
         setDoctors(data);
         if (!context.doctorId && data.length) setDoctorId(data[0]._id);
       })
       .catch((requestError) => {
         if (controller.signal.aborted || requestError.code === 'ERR_CANCELED') return;
-        setError(requestError.response?.data?.message || requestError.message || 'Could not load clinic doctors.');
+        setDoctorStatus('error');
       });
     return () => controller.abort();
-  }, [context.doctorId]);
+  }, [context.doctorId, context.existingPrescriptionId, doctorRevision]);
 
   useEffect(() => {
     if (!slipFile || (!slipFile.type?.startsWith('image/') && slipFile.type !== 'application/pdf')) {
@@ -72,6 +118,11 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
     name: context.doctorName || '',
     specialization: '',
   };
+
+  const doctorProps = { doctors, doctorId, error: fieldErrors.doctorId, onChange: value => {
+    setDoctorId(value);
+    setFieldErrors(current => ({ ...current, doctorId: undefined }));
+  } };
 
   function updateMedicine(index, field, value) {
     setMedicines((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, [field]: value } : item));
@@ -90,6 +141,8 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
     }
     setError('');
     setFieldErrors((current) => { const next = { ...current }; delete next.slip; return next; });
+    setSlipFile(null);
+    setSlipMeta(null);
     setCompressing(true);
     try {
       const result = await compressSlipImage(rawFile);
@@ -287,7 +340,7 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
         <div className="modal-header">
           <div>
             <div className="eyebrow">
-              {context.justCompleted ? 'CHECKUP COMPLETED · HANDWRITE & DIGITIZE' : 'PRINT-WRITE-SCAN PRESCRIPTION WORKFLOW'}
+              {context.justCompleted ? 'CHECKUP COMPLETED' : 'PATIENT VISIT'}
             </div>
             <h2 id="prescription-workflow-title">
               {context.existingPrescriptionId ? 'Attach Scanned Prescription Slip' : 'Prescription Pad & Slip Scanner'}
@@ -302,29 +355,29 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
         </div>
 
         {!context.existingPrescriptionId && (
-          <div className="workflow-tabs" role="tablist" aria-label="Prescription workflow steps">
+          <div className="workflow-tabs" role="group" aria-label="Prescription workflow steps">
             <button
               type="button"
-              role="tab"
-              aria-selected={tab === 'pad'}
+              disabled={busy}
+              aria-pressed={tab === 'pad'}
               className={tab === 'pad' ? 'active' : ''}
               onClick={() => { setTab('pad'); setError(''); }}
             >
-              <Printer size={14} /> 1. Print Rx Pad
+              <Printer size={14} /> Print pad
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={tab === 'scan'}
+              disabled={busy}
+              aria-pressed={tab === 'scan'}
               className={tab === 'scan' ? 'active' : ''}
               onClick={() => { setTab('scan'); setError(''); }}
             >
-              <Camera size={14} /> 2. Scan & Attach Slip
+              <Camera size={14} /> Attach scan
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={tab === 'digital'}
+              disabled={busy}
+              aria-pressed={tab === 'digital'}
               className={tab === 'digital' ? 'active' : ''}
               onClick={() => { setTab('digital'); setError(''); }}
             >
@@ -333,25 +386,25 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
           </div>
         )}
 
+        {!context.existingPrescriptionId && doctorStatus !== 'ready' && (
+          <div role="status" className="mx-5 mt-4 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+            {doctorStatus === 'loading' ? 'Loading doctors…' : <>
+              {doctorStatus === 'error' ? 'Could not load clinic doctors.' : 'No doctors available. Add one in Doctors first.'}
+              <button className="text-button" type="button" onClick={retryDoctors}>Refresh list</button>
+            </>}
+          </div>
+        )}
         {tab === 'pad' && !context.existingPrescriptionId && (
           <div className="workflow-panel">
             <div className="workflow-callout">
               <FileText size={16} />
               <div>
-                <b>Handwrite as usual, digitize in seconds.</b>
-                <span>Print a clean clinic letterhead Rx pad pre-filled with token & patient details, let the doctor handwrite on paper, then scan/attach the signed slip.</span>
+                <b>Print a blank prescription pad</b>
+                <span>Patient details are included. Add optional vitals, print the pad and attach the signed scan after the visit.</span>
               </div>
             </div>
             <div className="modal-fields">
-              <label className="field-control">
-                Doctor
-                <select value={doctorId} onChange={(event) => setDoctorId(event.target.value)}>
-                  <option value="">Select doctor</option>
-                  {doctors.map((doctor) => (
-                    <option value={doctor._id} key={doctor._id}>{doctorLabel(doctor.name)} · {doctor.specialization}</option>
-                  ))}
-                </select>
-              </label>
+              <DoctorField {...doctorProps} />
               <label className="field-control">
                 Paper format
                 <select value={paperSize} onChange={(event) => setPaperSize(event.target.value)}>
@@ -361,24 +414,7 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
               </label>
               <div className="full-width">
                 <span className="report-field-label">Pre-print Vitals (optional — leave blank to handwrite on paper)</span>
-                <div className="vitals-grid">
-                  {[['bloodPressure', 'BP (e.g. 120/80)', 'text'], ['temperatureF', 'Temp (°F)', 'number'], ['pulse', 'Pulse', 'number'], ['weightKg', 'Weight (kg)', 'number'], ['bloodSugar', 'Blood sugar', 'text']].map(([key, label, type]) => (
-                    <label className="field-control" key={key}>
-                      {label}
-                      <input
-                        type={type}
-                        min={type === 'number' ? 0 : undefined}
-                        aria-invalid={Boolean(fieldErrors[key] || fieldErrors[`vitals.${key}`])}
-                        value={vitals[key]}
-                        onChange={(event) => {
-                          setVitals((current) => ({ ...current, [key]: event.target.value }));
-                          setFieldErrors((current) => { const next = { ...current }; delete next[key]; delete next[`vitals.${key}`]; return next; });
-                        }}
-                      />
-                      {(fieldErrors[key] || fieldErrors[`vitals.${key}`]) && <small className="field-error">{fieldErrors[key] || fieldErrors[`vitals.${key}`]}</small>}
-                    </label>
-                  ))}
-                </div>
+                <VitalFields vitals={vitals} setVitals={setVitals} fieldErrors={fieldErrors} setFieldErrors={setFieldErrors} />
               </div>
               <label className="field-control full-width">
                 Pre-print Notes / Chief Complaint (optional)
@@ -401,16 +437,7 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
           <form onSubmit={uploadScannedSlip}>
             <div className="modal-fields">
               {!context.existingPrescriptionId && (
-                <label className="field-control full-width">
-                  Doctor
-                  <select required value={doctorId} aria-invalid={Boolean(fieldErrors.doctorId)} onChange={(event) => { setDoctorId(event.target.value); setFieldErrors((current) => { const next = { ...current }; delete next.doctorId; return next; }); }}>
-                    <option value="">Select doctor</option>
-                    {doctors.map((doctor) => (
-                      <option value={doctor._id} key={doctor._id}>{doctorLabel(doctor.name)} · {doctor.specialization}</option>
-                    ))}
-                  </select>
-                  {fieldErrors.doctorId && <small className="field-error">{fieldErrors.doctorId}</small>}
-                </label>
+                <DoctorField {...doctorProps} required />
               )}
 
               <div className="full-width slip-capture-box">
@@ -432,10 +459,10 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
                   hidden
                 />
                 <div className="slip-capture-actions">
-                  <button type="button" className="primary-button" onClick={() => cameraInputRef.current?.click()}>
+                  <button type="button" className="primary-button" disabled={compressing || busy} onClick={() => cameraInputRef.current?.click()}>
                     <Camera size={15} /> Capture Photo (Camera)
                   </button>
-                  <button type="button" className="secondary-button" onClick={() => fileInputRef.current?.click()}>
+                  <button type="button" className="secondary-button" disabled={compressing || busy} onClick={() => fileInputRef.current?.click()}>
                     <Upload size={15} /> Upload Scan / Image / PDF
                   </button>
                 </div>
@@ -445,7 +472,7 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
                 {fieldErrors.slip && <small className="field-error" role="alert">{fieldErrors.slip}</small>}
 
                 {compressing && (
-                  <div className="slip-compress-status">
+                  <div className="slip-compress-status" role="status">
                     <Activity size={14} /> Optimizing prescription photo…
                   </div>
                 )}
@@ -467,7 +494,7 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
                     <button
                       type="button"
                       className="row-action delete-action"
-                      aria-label="Remove selected slip"
+                      aria-label="Remove selected slip" disabled={busy}
                       onClick={() => { setSlipFile(null); setSlipMeta(null); }}
                     >
                       <X size={14} />
@@ -475,7 +502,7 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
                   </div>
                 )}
 
-                {slipPreviewUrl && (
+                {slipFile && slipPreviewUrl && (
                   <div className="slip-preview-frame">
                     {slipFile.type === 'application/pdf'
                       ? <iframe title="Prescription slip PDF preview" src={slipPreviewUrl} />
@@ -513,30 +540,10 @@ export function PrescriptionWorkflowModal({ context, user, onClose, onSaved, onV
         {tab === 'digital' && !context.existingPrescriptionId && (
           <form onSubmit={saveDigitalPrescription}>
             <div className="modal-fields">
-              <label className="field-control full-width">
-                Doctor
-                <select required value={doctorId} aria-invalid={Boolean(fieldErrors.doctorId)} onChange={(event) => { setDoctorId(event.target.value); setFieldErrors((current) => { const next = { ...current }; delete next.doctorId; return next; }); }}>
-                  <option value="">Select doctor</option>
-                  {doctors.map((doctor) => (
-                    <option value={doctor._id} key={doctor._id}>{doctorLabel(doctor.name)} · {doctor.specialization}</option>
-                  ))}
-                </select>
-                {fieldErrors.doctorId && <small className="field-error">{fieldErrors.doctorId}</small>}
-              </label>
+              <DoctorField {...doctorProps} required />
               <div className="full-width">
                 <span className="report-field-label">Vitals</span>
-                <div className="vitals-grid">
-                  {[['bloodPressure', 'BP (e.g. 120/80)', 'text'], ['temperatureF', 'Temperature (°F)', 'number'], ['pulse', 'Pulse', 'number'], ['weightKg', 'Weight (kg)', 'number'], ['bloodSugar', 'Blood sugar', 'text']].map(([key, label, type]) => (
-                    <label className="field-control" key={key}>
-                      {label}
-                      <input type={type} min={type === 'number' ? 0 : undefined} aria-invalid={Boolean(fieldErrors[key] || fieldErrors[`vitals.${key}`])} value={vitals[key]} onChange={(event) => {
-                        setVitals((current) => ({ ...current, [key]: event.target.value }));
-                        setFieldErrors((current) => { const next = { ...current }; delete next[key]; delete next[`vitals.${key}`]; return next; });
-                      }} />
-                      {(fieldErrors[key] || fieldErrors[`vitals.${key}`]) && <small className="field-error">{fieldErrors[key] || fieldErrors[`vitals.${key}`]}</small>}
-                    </label>
-                  ))}
-                </div>
+                <VitalFields vitals={vitals} setVitals={setVitals} fieldErrors={fieldErrors} setFieldErrors={setFieldErrors} />
               </div>
               <label className="field-control full-width">
                 Chief complaints / symptoms
@@ -733,11 +740,13 @@ export function SlipPreviewModal({ prescription, onClose, onReplaceSlip }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    const controller = new AbortController();
+    setBlobUrl('');
     let active = true;
     let objectUrl = '';
     setLoading(true);
     setError('');
-    api.get(`/prescriptions/${prescription._id}/slip`, { responseType: 'blob' })
+    api.get(`/prescriptions/${prescription._id}/slip`, { responseType: 'blob', signal: controller.signal })
       .then(({ data }) => {
         if (!active) return;
         objectUrl = URL.createObjectURL(data);
@@ -752,6 +761,7 @@ export function SlipPreviewModal({ prescription, onClose, onReplaceSlip }) {
       });
     return () => {
       active = false;
+      controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [prescription._id, prescription.slipFile]);
@@ -822,12 +832,13 @@ export function PatientsSlipsSection({ onWritePrescription, onViewSlip, refreshK
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [slipsOnly, setSlipsOnly] = useState(false);
+  const [revision, retry] = React.useReducer(n => n + 1, 0);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    api.get('/prescriptions', {
+    const timer = setTimeout(() => api.get('/prescriptions', {
       params: {
         ...(search.trim() ? { search: search.trim() } : {}),
         ...(slipsOnly ? { hasSlip: 'true' } : {}),
@@ -836,7 +847,7 @@ export function PatientsSlipsSection({ onWritePrescription, onViewSlip, refreshK
     })
       .then(({ data }) => {
         if (!Array.isArray(data)) throw new Error('Invalid prescription history response.');
-        setItems(data);
+        if (!controller.signal.aborted) setItems(data);
       })
       .catch((requestError) => {
         if (controller.signal.aborted || requestError.code === 'ERR_CANCELED') return;
@@ -844,22 +855,22 @@ export function PatientsSlipsSection({ onWritePrescription, onViewSlip, refreshK
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [search, slipsOnly, refreshKey]);
+      }), search.trim() ? 250 : 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [search, slipsOnly, refreshKey, revision]);
 
   return (
-    <section className="panel table-panel">
+    <section className="panel table-panel clinical-history rx-history">
       <div className="table-toolbar">
         <div className="result-count">
-          <b>{items.length}</b> {items.length === 1 ? 'slip / Rx' : 'slips & Rx'}
+          <b>{loading ? 'Updating…' : error ? 'Unavailable' : items.length + (items.length === 1 ? ' prescription' : ' prescriptions')}</b>
           <span className="toolbar-divider" />
           Digital &amp; handwritten scans
         </div>
         <div className="table-tools">
           <div className="view-toggle" role="group" aria-label="Filter prescription slips">
-            <button type="button" className={!slipsOnly ? 'active' : ''} onClick={() => setSlipsOnly(false)}>All Rx &amp; Slips</button>
-            <button type="button" className={slipsOnly ? 'active' : ''} onClick={() => setSlipsOnly(true)}>Scanned Slips Only</button>
+            <button type="button" aria-pressed={!slipsOnly} className={!slipsOnly ? 'active' : ''} onClick={() => setSlipsOnly(false)}>All Rx &amp; Slips</button>
+            <button type="button" aria-pressed={slipsOnly} className={slipsOnly ? 'active' : ''} onClick={() => setSlipsOnly(true)}>Scanned Slips Only</button>
           </div>
           <label className="search-box">
             <Search size={16} />
@@ -873,9 +884,20 @@ export function PatientsSlipsSection({ onWritePrescription, onViewSlip, refreshK
         </div>
       </div>
 
-      {error && <div className="form-error" role="alert">{error}</div>}
-
-      <div className="table-scroll">
+      {loading ? <div className="clinical-state motion-safe:animate-pulse" role="status">
+        Loading prescriptions…
+        <div className="mt-3 h-3 rounded bg-slate-200" />
+      </div> : error ? <div role="alert" className="clinical-state">
+        <p className="mb-3 text-red-700">{error}</p>
+        <button type="button" className="secondary-button" onClick={retry}>Retry</button>
+      </div> : !items.length ? <div className="clinical-state" role="status">
+        <FileText className="mx-auto mb-2 text-teal-700" />
+        {search.trim() || slipsOnly ? <>
+          <strong className="block text-slate-800">No matching prescriptions</strong>
+          <button type="button" className="text-button" onClick={() => { setSearch(''); setSlipsOnly(false); }}>Clear filters</button>
+        </> : 'Open a patient profile or complete an appointment to print or scan a prescription.'}
+      </div> : (
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Prescription history">
         <table>
           <thead>
             <tr>
@@ -890,43 +912,35 @@ export function PatientsSlipsSection({ onWritePrescription, onViewSlip, refreshK
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan="8" className="table-message">Loading prescription slips…</td></tr>}
-            {!loading && items.length === 0 && (
-              <tr>
-                <td colSpan="8" className="table-message">
-                  No prescription slips match your filter yet. Complete an appointment or open a patient profile to print or scan a slip.
-                </td>
-              </tr>
-            )}
-            {!loading && items.map((item) => {
+            {items.map((item) => {
               const patient = item.patientId || {};
               const patientName = patient.name || item.patientName || item.appointmentId?.patientName || 'Patient';
               const hasSlip = Boolean(item.slipFile);
               return (
                 <tr key={item._id}>
-                  <td>{new Date(item.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</td>
-                  <td>
+                  <td data-label="Date">{new Date(item.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+                  <td data-label="Patient">
                     <b>{patientName}</b>
                     {patient.patientId && <small className="cell-subtext">{patient.patientId}</small>}
                   </td>
-                  <td>{doctorLabel(item.doctorId?.name || '')}</td>
-                  <td>
+                  <td data-label="Doctor">{doctorLabel(item.doctorId?.name || '')}</td>
+                  <td data-label="Visit">
                     {item.appointmentId?.tokenNumber
                       ? <span className="token-chip">Token #{String(item.appointmentId.tokenNumber).padStart(2, '0')}</span>
                       : <span className="cell-muted">Direct Rx</span>}
                   </td>
-                  <td>
+                  <td data-label="Type">
                     <span className={`status-badge ${hasSlip ? 'status-completed' : 'status-in-stock'}`}>
                       {item.recordType === 'combined' ? 'Digital + Scan' : hasSlip ? 'Handwritten Scan' : 'Digital Rx'}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Diagnosis / medicines">
                     <span>{item.diagnosis || item.notes || '—'}</span>
                     {item.medicines?.length > 0 && (
                       <small className="cell-subtext">{item.medicines.map((m) => m.name).join(', ')}</small>
                     )}
                   </td>
-                  <td>
+                  <td data-label="Scanned slip">
                     {hasSlip ? (
                       <button type="button" className="receipt-link" onClick={() => onViewSlip(item)}>
                         View Slip
@@ -935,7 +949,7 @@ export function PatientsSlipsSection({ onWritePrescription, onViewSlip, refreshK
                       <span className="cell-muted">Not scanned</span>
                     )}
                   </td>
-                  <td>
+                  <td data-label="Actions">
                     <div className="row-actions">
                       {hasSlip && (
                         <button type="button" className="row-action" title="View scanned slip" onClick={() => onViewSlip(item)}>
@@ -967,6 +981,7 @@ export function PatientsSlipsSection({ onWritePrescription, onViewSlip, refreshK
           </tbody>
         </table>
       </div>
+      )}
     </section>
   );
 }

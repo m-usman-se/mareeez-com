@@ -1,11 +1,16 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
+import SessionBoundary from './SessionBoundary.jsx';
+import { BrowserRouter } from 'react-router-dom';
 import { Guard } from './ClinicTools.jsx';
 import './styles.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <Guard><App /></Guard>
+    <Guard>
+      <BrowserRouter future={{ v7_relativeSplatPath: true }}>
+        <SessionBoundary />
+      </BrowserRouter>
+    </Guard>
   </React.StrictMode>,
 );

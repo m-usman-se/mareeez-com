@@ -1,0 +1,96 @@
+/* Screen-only controls. Clinical print sheets keep their dedicated paper rules. */
+@media screen {
+  .phc-page .phc-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+    align-items: stretch;
+  }
+  .phc-page .phc-tab {
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 9px 12px;
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: left;
+  }
+  .phc-page .phc-tab.active { background: #0f766e; border-color: #0f766e; }
+  .phc-page .phc-tab-count { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .clinical-history .table-toolbar, .clinical-history .result-count { flex-wrap: wrap; gap: 10px; }
+  .clinical-history .table-tools { max-width: 100%; }
+  .clinical-date { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #475569; }
+  .clinical-date .filter-date { width: 145px; min-width: 0; }
+  .clinical-state { padding: 32px 20px; font-size: 14px; line-height: 1.6; color: #475569; text-align: center; }
+  .clinical-history .table-scroll:focus-visible { outline: 2px solid #0f766e; outline-offset: -2px; }
+  .clinical-history td { overflow-wrap: anywhere; min-width: 90px; }
+  .clinical-history td:last-child { min-width: 110px; }
+  .clinical-history .row-action { min-height: 36px; min-width: 36px; }
+  .prescription-form-modal .modal-fields > .full-width { grid-column: 1 / -1; }
+  .prescription-form-modal .workflow-tabs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .prescription-form-modal .workflow-tabs button {
+    justify-content: center;
+    padding: 8px 5px;
+    white-space: normal;
+    font-size: 13px;
+    min-height: 44px;
+    line-height: 1.25;
+  }
+  .prescription-form-modal .workflow-tabs button.active { color: #0f766e; box-shadow: inset 0 3px #0f766e; }
+  .prescription-form-modal .workflow-callout, .prescription-form-modal .slip-capture-hint,
+  .prescription-form-modal .medicine-editor-heading, .prescription-print-root .prescription-preview-controls label { font-size: 13px; line-height: 1.5; }
+  .prescription-form-modal :is(.slip-file-meta, .slip-file-meta > div, .full-width, .field-control),
+  .phc-entry-modal .field-control, .slip-viewer-modal .slip-viewer-notes { min-width: 0; overflow-wrap: anywhere; }
+  .prescription-form-modal .medicine-edit-row {
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) 38px;
+    gap: 8px;
+    padding: 10px 0;
+  }
+  .prescription-form-modal .medicine-edit-row :is(input,select) { font-size: 13px; min-height: 40px; }
+  .prescription-form-modal .medicine-edit-row [aria-label="Custom dosage pattern"],
+  .prescription-form-modal .medicine-edit-row .field-error { grid-column: 1 / -1; grid-row: 2; }
+  .prescription-form-modal .medicine-edit-row .field-error { grid-row: auto; order: 1; }
+  .prescription-form-modal .medicine-edit-row .delete-action { width: 36px; height: 36px; }
+  .prescription-print-root .prescription-preview-controls { flex-wrap: wrap; }
+  .prescription-form-modal .modal-footer, .slip-viewer-modal .modal-footer { flex-wrap: wrap; }
+}
+@media screen and (max-width: 820px) {
+  .clinical-history .table-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .clinical-history .table-tools :is(.view-toggle, .search-box, .text-button) { grid-column: 1 / -1; width: 100%; min-width: 0; }
+  .clinical-history .table-tools .view-toggle button { flex: 1; white-space: normal; min-height: 40px; }
+  .clinical-date { display: grid; gap: 4px; grid-template-columns: minmax(0,1fr); }
+  .clinical-history .clinical-date .filter-date { width: 100%; max-width: 100%; }
+  .clinical-history .table-scroll table, .clinical-history .table-scroll tbody { display: block; width: 100%; min-width: 0; }
+  .clinical-history .table-scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .clinical-history .table-scroll tr { display: block; padding: 12px 16px; border-top: 1px solid #dbe4e9; }
+  .clinical-history .table-scroll td[data-label] {
+    display: grid;
+    grid-template-columns: 38% minmax(0,1fr);
+    align-items: start;
+    justify-items: start;
+    gap: 3px 10px;
+    white-space: normal;
+    border: none;
+    padding: 6px 0;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left;
+  }
+  .clinical-history td[data-label]::before { content: attr(data-label); font-size: 12px; color: #526578; font-weight: 600; }
+  .clinical-history td[data-label] > * { grid-column: 2; max-width: 100%; white-space: normal; }
+  .clinical-history td[data-label="Actions"] { align-items: center; }
+  .clinical-history .row-action { min-height: 42px; min-width: 42px; }
+  .prescription-form-modal .medicine-edit-row { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .prescription-form-modal .medicine-edit-row > input:first-child { grid-column: 1 / -1; }
+  .prescription-form-modal .medicine-edit-row [aria-label="Custom dosage pattern"] { grid-row: auto; grid-column: auto; }
+}
+@media screen and (max-width: 560px) {
+  .phc-page .phc-tabs { grid-template-columns: 1fr; gap: 5px; }
+  .phc-page .phc-tab { min-height: 44px; }
+  .phc-page .page-heading-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; }
+  .phc-page .page-heading-actions button { white-space: normal; padding: 8px 5px; line-height: 1.35; min-height: 44px; }
+  .prescription-form-modal .workflow-tabs { padding: 8px 8px 0; gap: 3px; }
+  .prescription-form-modal .workflow-tabs button { flex-direction: column; font-size: 12px; }
+  .prescription-form-modal .workflow-callout { margin: 12px 12px 0; }
+  .prescription-form-modal .slip-capture-actions button, .prescription-print-root .prescription-preview-controls button,
+  .prescription-form-modal .modal-footer button { width: 100%; white-space: normal; }
+  .prescription-print-root .prescription-preview-controls { position: static; justify-content: center; }
+}

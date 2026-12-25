@@ -1,3 +1,4 @@
+import './clinical.css';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle, ArrowDownToLine, ArrowRight, CheckCircle2, ClipboardCheck,
@@ -207,6 +208,10 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
   const [modalState, setModalState] = useState(null);
   const [exportBusy, setExportBusy] = useState('');
   const [printingRegister, setPrintingRegister] = useState(false);
+  const [revision, refresh] = React.useReducer(n => n + 1, 0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const filtered = Boolean(search.trim() || from || to);
+  const clearFilters = () => { setSearch(''); setFrom(''); setTo(''); };
   const [clock, setClock] = useState(Date.now());
 
   useEffect(() => {
@@ -229,8 +234,6 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
   const activeRegister = PHC_REGISTERS.find((reg) => reg.id === activeRegisterId) || PHC_REGISTERS[0];
 
   const loadData = useCallback(async (signal) => {
-    setLoading(true);
-    setError('');
     try {
       const params = {
         registerType: activeRegisterId,
@@ -245,20 +248,25 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
       if (signal?.aborted) return;
       setRows(Array.isArray(entriesRes.data) ? entriesRes.data : []);
       setStatus(statusRes.data);
-      if (onHygieneStatusChange) onHygieneStatusChange(statusRes.data);
+
     } catch (requestError) {
       if (signal?.aborted || requestError.code === 'ERR_CANCELED') return;
+      setRows([]);
+      setLoadFailed(true);
       setError(requestError.response?.data?.message || 'Could not load PHC register entries.');
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [activeRegisterId, search, from, to, onHygieneStatusChange]);
+  }, [activeRegisterId, search, from, to]);
 
   useEffect(() => {
     const controller = new AbortController();
-    loadData(controller.signal);
-    return () => controller.abort();
-  }, [loadData]);
+    setLoading(true);
+    setError('');
+    setLoadFailed(false);
+    const timer = setTimeout(() => loadData(controller.signal), search.trim() ? 250 : 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [loadData, revision, search]);
 
   async function downloadExcel(endpoint, filename) {
     setExportBusy(filename);
@@ -287,7 +295,7 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
     try {
       await api.delete(`/phc-registers/${row._id}`);
       onToast('Register entry deleted');
-      loadData();
+      refresh();
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Could not delete register entry.');
     }
@@ -315,19 +323,22 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
   const hygieneMissing = Boolean(status && !status.hygieneLoggedToday && clinicHour >= 16);
   const branding = user?.clinicSettings || {};
 
+  // Only publish actual status changes, even if the parent recreates its callback.
+  const notifyHygiene = React.useRef(onHygieneStatusChange);
   useEffect(() => {
-    if (status && onHygieneStatusChange) {
-      onHygieneStatusChange({ ...status, hygieneReminderDue: hygieneMissing });
-    }
-  }, [status, hygieneMissing, onHygieneStatusChange]);
+    notifyHygiene.current = onHygieneStatusChange;
+  }, [onHygieneStatusChange]);
+  useEffect(() => {
+    if (status) notifyHygiene.current?.({ ...status, hygieneReminderDue: hygieneMissing });
+  }, [status, hygieneMissing]);
 
   return (
     <div className="data-page phc-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">PHC COMPLIANCE LAYER · ZERO ALTERATION FORMATS</div>
-          <h1>PHC Registers &amp; Daily Compliance</h1>
-          <p>Official 5-register Punjab Healthcare Commission (PHC) audit logs with one-click print &amp; export.</p>
+          <div className="eyebrow">CLINIC RECORDS</div>
+          <h1>PHC registers</h1>
+          <p>Choose a register to record an entry, print a date range or export to Excel.</p>
         </div>
         <div className="page-heading-actions">
           <button
@@ -337,9 +348,9 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
               setPrintingRegister(true);
               window.setTimeout(() => window.print(), 40);
             }}
-            title="Print active PHC register in exact format"
+            title="Print this register" disabled={loading || loadFailed}
           >
-            <Printer size={15} /> Print Register
+            <Printer size={15} /> Print register
           </button>
           <button
             type="button"
@@ -350,7 +361,7 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
               `phc-${activeRegister.id}-${localDateInput()}.xlsx`,
             )}
           >
-            <ArrowDownToLine size={15} /> Export Tab (.xlsx)
+            <ArrowDownToLine size={15} /> {exportBusy.startsWith('phc-' + activeRegister.id) ? 'Exporting…' : 'Export register'}
           </button>
           <button
             type="button"
@@ -361,7 +372,7 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
               `phc-5-registers-pack-${localDateInput()}.xlsx`,
             )}
           >
-            <ShieldCheck size={15} /> Export Full 5-Register Pack
+            <ShieldCheck size={15} /> {exportBusy.startsWith('phc-5-') ? 'Exporting…' : 'Export all five'}
           </button>
           <button
             type="button"
@@ -396,20 +407,19 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
         </div>
       ) : null}
 
-      <div className="phc-tabs" role="tablist" aria-label="PHC Compliance Registers">
+      <div className="phc-tabs" role="group" aria-label="PHC Compliance Registers">
         {PHC_REGISTERS.map((reg) => {
-          const count = status?.countsByRegister?.[reg.id] ?? 0;
+          const count = status?.countsByRegister?.[reg.id] ?? (status ? 0 : "–");
           const needsAttention = reg.id === 'consumables_hygiene' && hygieneMissing;
           return (
             <button
               key={reg.id}
               type="button"
-              role="tab"
-              aria-selected={activeRegisterId === reg.id}
+              aria-pressed={activeRegisterId === reg.id}
               className={`phc-tab ${activeRegisterId === reg.id ? 'active' : ''}`}
               onClick={() => { setActiveRegisterId(reg.id); setSearch(''); }}
             >
-              <span>{reg.shortTitle}</span>
+              <span>{reg.shortTitle.replace(/^\d+\. /, "")}</span>
               <span className="phc-tab-count">{count}</span>
               {needsAttention && <span className="nav-dot" title="Daily hygiene entry due today" />}
             </button>
@@ -424,43 +434,56 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
         </div>
       )}
 
-      <section className="panel table-panel">
+      <section className="panel table-panel clinical-history">
         <div className="table-toolbar">
           <div>
             <div className="result-count">
               <b>{activeRegister.title}</b>
               <span className="toolbar-divider" />
-              {rows.length} {rows.length === 1 ? 'record' : 'records'}
+              <span aria-live="polite">{loading ? 'Updating…' : loadFailed ? 'Unavailable' : rows.length + (rows.length === 1 ? ' record' : ' records')}</span>
             </div>
           </div>
           <div className="table-tools">
-            <input
+            <label className="clinical-date">From<input
               className="filter-date"
               type="date"
               aria-label="Filter from date"
               value={from}
               onChange={(event) => setFrom(event.target.value)}
-            />
-            <input
+            /></label>
+            <label className="clinical-date">To<input
               className="filter-date"
               type="date"
               aria-label="Filter to date"
               value={to}
               onChange={(event) => setTo(event.target.value)}
-            />
+            /></label>
             <label className="search-box">
               <Search size={16} />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder={`Search ${activeRegister.title}…`}
+                placeholder="Search entries…"
                 aria-label={`Search ${activeRegister.title}`}
               />
             </label>
+            {filtered && <button className="text-button" type="button" onClick={clearFilters}>Clear filters</button>}
           </div>
         </div>
-
-        <div className="table-scroll">
+        {loading || loadFailed || !rows.length ? (
+          <div className="clinical-state" role="status">
+            {loading ? <div className="motion-safe:animate-pulse space-y-3" aria-label="Loading entries">
+              <div className="h-3 rounded bg-slate-200" /><div className="h-3 w-3/4 rounded bg-slate-200" />
+            </div> : loadFailed ? (
+              <button type="button" className="secondary-button" onClick={refresh}>Retry loading entries</button>
+            ) : filtered ? 'No entries match these filters.' : <>
+              <ClipboardCheck className="mx-auto mb-2 text-teal-700" />
+              <strong className="block text-slate-800">No entries yet</strong>
+              Select Add Entry to start this register.
+            </>}
+          </div>
+        ) : (
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={activeRegister.title}>
           <table className="phc-register-table">
             <thead>
               <tr>
@@ -471,26 +494,12 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
               </tr>
             </thead>
             <tbody>
-              {loading && (
-                <tr>
-                  <td colSpan={activeRegister.columns.length + 1} className="table-message">
-                    Loading {activeRegister.title}…
-                  </td>
-                </tr>
-              )}
-              {!loading && rows.length === 0 && (
-                <tr>
-                  <td colSpan={activeRegister.columns.length + 1} className="table-message">
-                    No entries recorded in {activeRegister.title} yet.
-                  </td>
-                </tr>
-              )}
-              {!loading && rows.map((row) => (
+              {rows.map((row) => (
                 <tr key={row._id}>
-                  {activeRegister.columns.map(([key]) => (
-                    <td key={key}>{formatDisplayCell(key, row[key])}</td>
+                  {activeRegister.columns.map(([key, label]) => (
+                    <td data-label={label} key={key}>{formatDisplayCell(key, row[key])}</td>
                   ))}
-                  <td>
+                  <td data-label="Actions">
                     <div className="row-actions">
                       <button
                         type="button"
@@ -517,6 +526,7 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
             </tbody>
           </table>
         </div>
+        )}
       </section>
 
       {/* Official @media print PHC Compliance Register Sheet (zero format alteration) */}
@@ -576,7 +586,7 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
           onSaved={() => {
             setModalState(null);
             onToast(modalState.mode === 'edit' ? 'PHC register entry updated' : 'PHC register entry saved');
-            loadData();
+            refresh();
           }}
         />
       )}
@@ -640,12 +650,12 @@ function PHCEntryModal({ modalState, user, canReadPatients, onClose, onSaved }) 
     const ageMonths = patient.ageMonths ?? 0;
     setValues((current) => ({
       ...current,
-      opdMrNumber: patient.patientId || current.opdMrNumber,
-      name: patient.name || current.name,
-    ageSex: `${age}Y${ageMonths ? ` ${ageMonths}M` : ''}${sexShort ? ` / ${sexShort}` : ''}`,
-    relationName: patient.relationName || current.relationName,
-    cnicContact: [patient.cnic, patient.phone].filter(Boolean).join(' / ') || current.cnicContact,
-      address: patient.address || current.address,
+      opdMrNumber: patient.patientId || '',
+      name: patient.name || '',
+      ageSex: `${age}Y${ageMonths ? ` ${ageMonths}M` : ''}${sexShort ? ` / ${sexShort}` : ''}`,
+      relationName: patient.relationName || '',
+      cnicContact: [patient.cnic, patient.phone].filter(Boolean).join(' / '),
+      address: patient.address || '',
     }));
   }
 

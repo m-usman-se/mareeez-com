@@ -6,21 +6,31 @@ api.interceptors.request.use((config) => {
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
-api.interceptors.response.use((response) => response, (error) => {
-  const sentToken = error.config?.headers?.Authorization;
-  if (error.response?.status === 401 && sentToken && sentToken === 'Bearer ' + localStorage.getItem('clinic-token')) {
-    localStorage.removeItem('clinic-token');
-    localStorage.removeItem('clinic-user');
-    window.location.replace('/login');
-  }
-  if (error.response?.status === 402 && error.response?.data?.code === 'SUBSCRIPTION_EXPIRED') {
-    window.dispatchEvent(new Event('clinic-subscription-expired'));
-  } else if (error.response?.status === 403
-    && error.response?.data?.message === 'This module is not enabled for your clinic plan. Contact administrator to upgrade.') {
-    window.dispatchEvent(new Event('clinic-entitlements-changed'));
-  }
-  return Promise.reject(error);
-});
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const sentToken = error.config?.headers?.Authorization;
+    if (
+      error.response?.status === 401 &&
+      sentToken &&
+      sentToken === 'Bearer ' + localStorage.getItem('clinic-token')
+    ) {
+      localStorage.removeItem('clinic-token');
+      localStorage.removeItem('clinic-user');
+      window.dispatchEvent(new Event('clinic-session-ended'));
+    }
+    if (error.response?.status === 402 && error.response?.data?.code === 'SUBSCRIPTION_EXPIRED') {
+      window.dispatchEvent(new Event('clinic-subscription-expired'));
+    } else if (
+      error.response?.status === 403 &&
+      error.response?.data?.message ===
+        'This module is not enabled for your clinic plan. Contact administrator to upgrade.'
+    ) {
+      window.dispatchEvent(new Event('clinic-entitlements-changed'));
+    }
+    return Promise.reject(error);
+  },
+);
 
 export async function downloadReport(name, params = {}) {
   const response = await api.get(`/reports/${name}.xlsx`, { responseType: 'blob', params });
