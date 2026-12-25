@@ -5,10 +5,8 @@ import {
   Eye, EyeOff, FileBarChart2, FilePlus2, KeyRound, LayoutDashboard, LogOut, Menu, MessageCircle, Package, Pencil, Plus, Printer, Search, Settings,
   ShieldCheck, Stethoscope, Trash2, UserRound, Users, X,
 } from 'lucide-react';
-import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart,
-  Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from 'recharts';
+import ClinicTools, { deferred } from './ClinicTools.jsx';
+import { cash, hasPermission } from './formatters.js';
 import api, { downloadReport } from './api.js';
 import { whatsappUrl } from './phone.js';
 import {
@@ -17,8 +15,12 @@ import {
   validateCredentialValues, validateProfileValues, validateRecordValues,
 } from './validation.js';
 import { BrandLogo } from './BrandLogo.jsx';
-import { PHCRegistersPage } from './PHCRegistersPage.jsx';
-import { PatientsSlipsSection, PrescriptionWorkflowModal, SlipPreviewModal } from './PrescriptionWorkflow.jsx';
+const FinancialCharts = deferred(() => import('./FinancialCharts.jsx'));
+const PHCRegistersPage = deferred(() => import('./PHCRegistersPage.jsx').then(m => ({ default: m.PHCRegistersPage })));
+const loadRx = () => import('./PrescriptionWorkflow.jsx');
+const PatientsSlipsSection = deferred(() => loadRx().then(m => ({ default: m.PatientsSlipsSection })));
+const PrescriptionWorkflowModal = deferred(() => loadRx().then(m => ({ default: m.PrescriptionWorkflowModal })));
+const SlipPreviewModal = deferred(() => loadRx().then(m => ({ default: m.SlipPreviewModal })));
 
 const navigation = [
   { id: 'dashboard', label: 'Overview', icon: LayoutDashboard, permission: 'dashboard' },
@@ -136,7 +138,6 @@ const reportCards = [
   { id: 'expenses', title: 'Expenses Report', description: 'Expense totals with optional category filter', permission: 'expenses', options: [['expenses-daily', 'Daily'], ['expenses-weekly', 'Weekly'], ['expenses-monthly', 'Monthly'], ['expenses-yearly', 'Yearly'], ['expenses-custom', 'Custom date range']] },
 ];
 
-const cash = (value) => `Rs. ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(Number(value) || 0)}`;
 const stockChoiceLabel = (item) => {
   const batch = [...(item.batches || [])].filter((entry) => entry.quantity > 0)
     .sort((left, right) => (left.expiryDate ? new Date(left.expiryDate).getTime() : Infinity)
@@ -175,7 +176,6 @@ function clinicToday() {
   return `${year}-${month}-${day}`;
 }
 const doctorLabel = (name) => /^dr\.?\s/i.test(name || '') ? name : `Dr. ${name || ''}`;
-const hasPermission = (permissions, permission) => Array.isArray(permissions) && permissions.includes(permission);
 const openWhatsApp = (phone, message) => {
   const url = whatsappUrl(phone, message);
   if (!url) return false;
@@ -192,6 +192,7 @@ const landingPageForUser = (user) => user.role === 'super_admin'
 export default function App() {
   const [user, setUser] = useState(null);
   useEffect(() => {
+    localStorage.removeItem('clinic-user');
     const refreshSession = event => {
       if (event.key === 'clinic-token' || event.key === null) window.location.reload();
     };
@@ -311,7 +312,6 @@ export default function App() {
     if (!localStorage.getItem('clinic-token')) { setAuthReady(true); return undefined; }
     api.get('/auth/me').then(({ data }) => {
       if (!activeRequest) return;
-      localStorage.setItem('clinic-user', JSON.stringify(data.user));
       setUser(data.user);
     }).catch((requestError) => {
       if (!activeRequest) return;
@@ -330,13 +330,11 @@ export default function App() {
       setUser((current) => {
         if (!current) return current;
         const updated = { ...current, subscriptionStatus: 'Expired' };
-        localStorage.setItem('clinic-user', JSON.stringify(updated));
         return updated;
       });
     };
     const handleEntitlementsChanged = () => {
       api.get('/auth/me').then(({ data }) => {
-        localStorage.setItem('clinic-user', JSON.stringify(data.user));
         setUser(data.user);
       }).catch((requestError) => {
         setError(requestError.response?.data?.message || 'Could not refresh clinic access.');
@@ -412,8 +410,8 @@ export default function App() {
 
   if (!authReady) return <div className="auth-loading"><Activity size={20} /> Checking your clinic access…</div>;
   if (!user) return <AuthPage onLogin={(data) => {
+    localStorage.setItem('mareeez.lastActivity', String(Date.now()));
     localStorage.setItem('clinic-token', data.token);
-    localStorage.setItem('clinic-user', JSON.stringify(data.user));
     setUser(data.user);
     selectPage(landingPageForUser(data.user));
   }} />;
@@ -458,12 +456,13 @@ export default function App() {
         <header className="topbar">
           <button className="mobile-menu icon-button" onClick={() => setMobileNav(true)} aria-label="Open menu"><Menu size={21} /></button>
           <div className="breadcrumbs"><span>{user.role === 'super_admin' ? 'Platform' : user.clinicName || 'Workspace'}</span><ArrowRight size={13} /><b>{page?.label || 'Access'}</b></div>
-          <div className="topbar-right"><div className="date-chip"><CalendarDays size={15} />{new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date())}</div><div className="avatar-menu-anchor" ref={avatarMenuRef}><button className="top-avatar avatar-trigger" aria-label="Open account menu" aria-expanded={avatarMenuOpen} onClick={() => setAvatarMenuOpen((open) => !open)}>{user.name?.[0]}</button>{avatarMenuOpen && <ProfileDropdown user={user} onProfile={() => { setAvatarMenuOpen(false); setProfileOpen(true); }} onLogout={logout} />}</div></div>
+          <div className="topbar-right">
+            <ClinicTools items={subscriptionExpired ? [] : visibleNavigation} active={active} navigate={selectPage}/>
+            <div className="date-chip"><CalendarDays size={15} />{new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date())}</div><div className="avatar-menu-anchor" ref={avatarMenuRef}><button className="top-avatar avatar-trigger" aria-label="Open account menu" aria-expanded={avatarMenuOpen} onClick={() => setAvatarMenuOpen((open) => !open)}>{user.name?.[0]}</button>{avatarMenuOpen && <ProfileDropdown user={user} onProfile={() => { setAvatarMenuOpen(false); setProfileOpen(true); }} onLogout={logout} />}</div></div>
         </header>
         <div className="page-content" key={active}>
           {subscriptionExpired ? <SubscriptionExpired user={user} onLogout={logout} onRefresh={async () => {
             const { data } = await api.get('/auth/me');
-            localStorage.setItem('clinic-user', JSON.stringify(data.user));
             setUser(data.user);
           }} /> : <>
           {subscriptionExpiring && <div className="renewal-banner" role="status"><ShieldCheck size={17} /><span><b>Subscription renewal due soon</b> · Expires {new Date(user.subscriptionExpiresAt).toLocaleDateString()}{user.renewalContact ? ` · Contact ${user.renewalContact}` : ''}</span></div>}
@@ -489,7 +488,6 @@ export default function App() {
             )}
             {active === 'settings' && <ClinicSettingsPage user={user} onSaved={(updated) => {
               const nextUser = { ...user, clinicName: updated.displayName || user.clinicName, clinicSettings: updated };
-              localStorage.setItem('clinic-user', JSON.stringify(nextUser));
               setUser(nextUser);
               showToast('Clinic settings saved');
             }} />}
@@ -662,7 +660,6 @@ export default function App() {
       {receiptAppointment && <AppointmentReceipt appointment={receiptAppointment} clinicName={user.clinicName} branding={user.clinicSettings} whatsappEnabled={hasPermission(user.permissions, 'whatsapp')} onClose={() => setReceiptAppointment(null)} />}
       {profileOpen && <ProfileDialog user={user} onClose={() => setProfileOpen(false)} onToast={showToast} onSaved={(updated, token, passwordChanged) => {
         if (token) localStorage.setItem('clinic-token', token);
-        localStorage.setItem('clinic-user', JSON.stringify(updated));
         setUser(updated);
         setProfileOpen(false);
         showToast(passwordChanged ? 'Profile and password updated' : 'Profile updated');
@@ -700,11 +697,11 @@ function AuthPage({ onLogin }) {
         </div>
         <div className="auth-message">
           <span className="eyebrow">CLINIC MANAGEMENT &amp; COMPLIANCE PLATFORM</span>
-          <h1>Smart Clinic Management,<br />Zero PHC Tension.</h1>
-          <p className="auth-subtagline">Handwrite as usual, digitize in seconds.</p>
-          <p>Built for independent clinics (1–3 doctors) in Pakistan with daily OPD tokens, instant Rx print-and-scan, and all 5 exact PHC registers.</p>
+          <h1>From the first token<br />to the last visit.</h1>
+          <p className="auth-subtagline">Keep handwritten prescriptions with each patient’s history.</p>
+          <p>Manage appointments, print prescription slips and prepare five PHC registers for your clinic.</p>
           <div className="auth-plan-pill"><ShieldCheck size={15} /> <a href="/#pricing">Explore plans &amp; request pricing</a></div>
-          <div className="auth-trust"><ShieldCheck size={17} /> Tenant-isolated, audit-ready &amp; PKR-localized.</div>
+          <div className="auth-trust"><ShieldCheck size={17} /> Use your own account on shared clinic computers.</div>
         </div>
         <div className="auth-decoration decoration-one" />
         <div className="auth-decoration decoration-two" />
@@ -713,6 +710,9 @@ function AuthPage({ onLogin }) {
       <div className="auth-panel"><form className="auth-form" onSubmit={submit}><div className="auth-form-icon"><BrandLogo size={38} /></div><span className="eyebrow">WELCOME TO MAREEEZ.COM</span><h2>Sign in to your clinic</h2><p>Clinic Management &amp; Compliance Platform. Clinic accounts are provisioned by the Super Admin.</p>
         <label>Email address<input name="email" type="email" autoComplete="username" required aria-invalid={Boolean(fieldErrors.email)} placeholder="you@clinic.com" />{fieldErrors.email && <small className="field-error">{fieldErrors.email}</small>}</label><label>Password<input name="password" type="password" autoComplete="current-password" required aria-invalid={Boolean(fieldErrors.password)} placeholder="Enter your password" />{fieldErrors.password && <small className="field-error">{fieldErrors.password}</small>}</label>
         {error && <div className="auth-error" role="alert">{error}</div>}<button className="primary-button auth-submit" disabled={busy}>{busy ? 'Please wait…' : 'Sign in'}<ArrowRight size={16} /></button>
+        <details className="login-help"><summary>Forgot your password?</summary>
+          <p>Staff can ask a clinic admin to open Team access and choose Reset password. Clinic admins can contact their platform administrator. Never share passwords or patient details on WhatsApp.</p>
+        </details>
       </form><div className="auth-legal"><a href="/" style={{ textDecoration: "underline" }}>New to Mareeez? View features, pricing &amp; demo</a></div></div>
     </div>
   );
@@ -1229,47 +1229,6 @@ function ViewToggle({ mode, onChange }) {
     <button className={mode === 'table' ? 'active' : ''} onClick={() => onChange('table')}><ClipboardList size={14} />Table / Summary View</button>
     <button className={mode === 'graphical' ? 'active' : ''} onClick={() => onChange('graphical')}><Activity size={14} />Graphical View</button>
   </div>;
-}
-
-function FinancialCharts({ analytics, viewMode, permissions, location }) {
-  if (!analytics) return <div className="analytics-loading"><Activity size={18} /> Loading financial analytics…</div>;
-  const canEarnings = hasPermission(permissions, 'earnings');
-  const canExpenses = hasPermission(permissions, 'expenses');
-  const canAppointments = hasPermission(permissions, 'appointments');
-  const colors = ['#197f78', '#6f91bd', '#e3a65c', '#9d84be', '#df7c76', '#5f9a78', '#81abb1'];
-  const incomeTable = analytics.monthlyEarnings || [];
-  const expenseTable = analytics.expensesByCategory || [];
-  const comparison = analytics.monthlyComparison || [];
-  const dailyComparison = analytics.dailyComparison || [];
-  const money = (value) => cash(value);
-  const monthLabel = (value) => new Date(`${value}-01T00:00:00`).toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
-  const dayLabel = (value) => new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-
-  if (viewMode === 'table') return <div className="analytics-table-wrap">
-    {canEarnings && <div className="analytics-table-block"><h3>Earnings by month</h3><div className="table-scroll"><table><thead><tr><th>Month</th><th>Total earnings</th></tr></thead><tbody>{incomeTable.filter((row) => row.amount > 0).slice(-7).map((row) => <tr key={row.month}><td>{monthLabel(row.month)}</td><td>{money(row.amount)}</td></tr>)}{incomeTable.every((row) => row.amount === 0) && <tr><td colSpan="2">No earnings in this period.</td></tr>}</tbody></table></div></div>}
-    {canExpenses && <div className="analytics-table-block"><h3>Expenses by category</h3><div className="table-scroll"><table><thead><tr><th>Category</th><th>Total expenses</th></tr></thead><tbody>{expenseTable.filter((row) => row.amount > 0).map((row) => <tr key={row.category}><td>{row.category}</td><td>{money(row.amount)}</td></tr>)}{expenseTable.every((row) => row.amount === 0) && <tr><td colSpan="2">No expenses in this period.</td></tr>}</tbody></table></div></div>}
-    {canEarnings && canExpenses && <div className="analytics-table-block"><h3>Monthly income vs. expenses</h3><div className="table-scroll"><table><thead><tr><th>Month</th><th>Earnings</th><th>Expenses</th></tr></thead><tbody>{comparison.filter((row) => row.earnings > 0 || row.expenses > 0).slice(-7).map((row) => <tr key={row.month}><td>{monthLabel(row.month)}</td><td>{money(row.earnings)}</td><td>{money(row.expenses)}</td></tr>)}</tbody></table></div></div>}
-    {canEarnings && canExpenses && <div className="analytics-table-block"><h3>Daily income vs. expenses</h3><div className="table-scroll"><table><thead><tr><th>Date</th><th>Earnings</th><th>Expenses</th></tr></thead><tbody>{dailyComparison.filter((row) => row.earnings > 0 || row.expenses > 0).slice(-7).map((row) => <tr key={row.date}><td>{dayLabel(row.date)}</td><td>{money(row.earnings)}</td><td>{money(row.expenses)}</td></tr>)}</tbody></table></div></div>}
-    {canAppointments && <div className="analytics-table-block"><h3>Monthly appointments</h3><div className="table-scroll"><table><thead><tr><th>Month</th><th>Waiting</th><th>In consultation</th><th>Completed</th><th>Cancelled</th></tr></thead><tbody>{(analytics.appointmentTrends || []).filter((row) => row.confirmed || row.inConsultation || row.completed || row.cancelled).slice(-7).map((row) => <tr key={row.month}><td>{monthLabel(row.month)}</td><td>{row.confirmed}</td><td>{row.inConsultation}</td><td>{row.completed}</td><td>{row.cancelled}</td></tr>)}</tbody></table></div></div>}
-  </div>;
-
-  const chartCard = (title, subtitle, chart) => <article className="chart-card"><div className="chart-title"><h3>{title}</h3><span>{subtitle}</span></div><div className="chart-area">{chart}</div></article>;
-  const compareChart = chartCard('Income vs. expenses', 'Monthly comparison · 6 months',
-    <ResponsiveContainer width="100%" height="100%"><BarChart data={comparison} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf1f3" /><XAxis dataKey="month" tickFormatter={monthLabel} tickLine={false} axisLine={false} fontSize={10} /><YAxis tickFormatter={cash} tickLine={false} axisLine={false} fontSize={9} /><Tooltip formatter={(value) => money(value)} labelFormatter={monthLabel} /><Legend /><Bar dataKey="earnings" name="Earnings" fill="#197f78" radius={[4, 4, 0, 0]} /><Bar dataKey="expenses" name="Expenses" fill="#e1a15e" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>);
-  const dailyCompareChart = chartCard('Daily income vs. expenses', 'Recent 14 days',
-    <ResponsiveContainer width="100%" height="100%"><AreaChart data={dailyComparison} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf1f3" /><XAxis dataKey="date" tickFormatter={dayLabel} tickLine={false} axisLine={false} fontSize={9} /><YAxis tickFormatter={cash} tickLine={false} axisLine={false} fontSize={9} /><Tooltip formatter={(value) => money(value)} labelFormatter={dayLabel} /><Legend /><Area type="monotone" dataKey="earnings" name="Earnings" stroke="#197f78" fill="#197f7828" strokeWidth={2} /><Area type="monotone" dataKey="expenses" name="Expenses" stroke="#e1a15e" fill="#e1a15e28" strokeWidth={2} /></AreaChart></ResponsiveContainer>);
-  const expenseChart = chartCard('Expense breakdown', 'Category totals · 6 months',
-    expenseTable.length ? <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={expenseTable} dataKey="amount" nameKey="category" innerRadius={56} outerRadius={91} paddingAngle={3} stroke="none">{expenseTable.map((row, index) => <Cell key={row.category} fill={colors[index % colors.length]} />)}</Pie><Tooltip formatter={(value) => money(value)} /><Legend verticalAlign="bottom" height={35} wrapperStyle={{ fontSize: 9 }} /></PieChart></ResponsiveContainer> : <div className="chart-empty">No expenses recorded in the last six months.</div>);
-  const dailyChart = chartCard('Daily earnings', 'Recent 14 days',
-    <ResponsiveContainer width="100%" height="100%"><AreaChart data={analytics.dailyEarnings} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}><defs><linearGradient id="dailyEarningsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#197f78" stopOpacity={0.24} /><stop offset="95%" stopColor="#197f78" stopOpacity={0.01} /></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf1f3" /><XAxis dataKey="date" tickFormatter={(value) => new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} tickLine={false} axisLine={false} fontSize={9} /><YAxis tickFormatter={cash} tickLine={false} axisLine={false} fontSize={9} /><Tooltip formatter={(value) => money(value)} /><Area type="monotone" dataKey="amount" name="Earnings" stroke="#197f78" fill="url(#dailyEarningsFill)" strokeWidth={2} /></AreaChart></ResponsiveContainer>);
-  const monthlyChart = chartCard('Monthly earnings trend', 'Monthly totals · 6 months',
-    <ResponsiveContainer width="100%" height="100%"><LineChart data={incomeTable} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf1f3" /><XAxis dataKey="month" tickFormatter={monthLabel} tickLine={false} axisLine={false} fontSize={10} /><YAxis tickFormatter={cash} tickLine={false} axisLine={false} fontSize={9} /><Tooltip formatter={(value) => money(value)} labelFormatter={monthLabel} /><Line type="monotone" dataKey="amount" name="Earnings" stroke="#6f91bd" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} /></LineChart></ResponsiveContainer>);
-  const appointmentChart = chartCard('Appointment trends', 'Monthly status · 6 months',
-    <ResponsiveContainer width="100%" height="100%"><BarChart data={analytics.appointmentTrends || []} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf1f3" /><XAxis dataKey="month" tickFormatter={monthLabel} tickLine={false} axisLine={false} fontSize={10} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={9} /><Tooltip labelFormatter={monthLabel} /><Legend /><Bar dataKey="confirmed" name="Waiting" stackId="appointments" fill="#197f78" /><Bar dataKey="inConsultation" name="In consultation" stackId="appointments" fill="#e1a15e" /><Bar dataKey="completed" name="Completed" stackId="appointments" fill="#6f91bd" /><Bar dataKey="cancelled" name="Cancelled" stackId="appointments" fill="#df7c76" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>);
-
-  if (location === 'dashboard') return <div className="charts-grid dashboard-chart-grid">{canEarnings && canExpenses && compareChart}{canAppointments && appointmentChart}</div>;
-  if (location === 'income') return <div className="charts-grid">{canEarnings && dailyChart}{canEarnings && monthlyChart}{canEarnings && canExpenses && dailyCompareChart}{canEarnings && canExpenses && compareChart}{canAppointments && appointmentChart}</div>;
-  return <div className="charts-grid">{canExpenses && expenseChart}{canEarnings && canExpenses && dailyCompareChart}{canEarnings && canExpenses && compareChart}{canAppointments && appointmentChart}</div>;
 }
 
 function DataPage({ config, rows, loading, search, setSearch, filters, setFilters, incomeSummary, analytics, viewMode, setViewMode, permissions, patientsTab, setPatientsTab, refreshKey, onCreate, onEdit, onStockIn, onStatus, onPaymentStatus, onReceipt, onWritePrescription, onViewSlip, onDispense, onDelete, onViewPatient, onResetPassword, onToast, user }) {

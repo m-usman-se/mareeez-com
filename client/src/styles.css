@@ -1376,3 +1376,22 @@ tbody tr:hover { background: #fcfdfd; }
     min-height: 34px;
   }
 }
+
+.finder,.quick-panel button{display:flex;align-items:center;gap:9px;background:white;color:#21464a;border:none;padding:9px 12px;min-height:40px;font-size:14px;border-radius:9px}
+.finder{border:1px solid #c5dbd8;font-weight:600}
+.quick-panel{margin:auto;width:min(440px,93vw);max-height:90dvh;padding:20px;border:none;border-radius:16px;color:#143f3c;box-shadow:0 14px 50px #04252e30}
+.quick-panel::backdrop{background:#04252e88}
+.quick-panel>div{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+.quick-panel input,.quick-panel select{display:block;width:100%;border:1px solid #a9c8c5;padding:10px 12px;font-size:16px;border-radius:8px;margin:8px 0}
+.quick-panel section{max-height:34vh;overflow:auto;padding-bottom:10px;border-bottom:1px solid #dcebe8;margin:10px 0}
+.quick-panel section button{width:100%}
+.quick-panel button:hover,.quick-panel button[aria-current],.finder:hover{background:#e4f5f1}
+.quick-panel label{font-size:14px;font-weight:600}
+.quick-panel small{display:block;color:#435f69;font-size:13px}
+.connection-note{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;padding:12px;color:white;background:#753a06;z-index:1000;border-radius:10px}
+.connection-note button{display:block;background:transparent;color:white;text-decoration:underline;padding:6px}
+.login-help{color:#115e59;font-size:14px}.login-help summary{cursor:pointer;font-weight:600}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #0b9487;outline-offset:3px}
+@media(max-width:1120px){.finder span{display:none}.breadcrumbs{min-width:0;overflow:hidden}.topbar-right{flex-shrink:0}.finder{width:40px;justify-content:center}}
+@media(max-width:680px){.breadcrumbs span,.breadcrumbs svg{display:none}.breadcrumbs b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.auth-form input{font-size:16px}}
+@media print{.finder,.quick-panel,.connection-note{display:none!important}}
