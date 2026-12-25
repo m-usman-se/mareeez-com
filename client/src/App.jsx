@@ -1,3 +1,4 @@
+import { WorkspaceNav, PocketNav } from './WorkspaceNav.jsx';
 import { useClinicData } from './useClinicData.js';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ErrorNotice, Skeleton } from './Feedback.jsx';
@@ -51,7 +52,8 @@ export default function App() {
   useEffect(() => {
     localStorage.removeItem('clinic-user');
   }, []);
-  const [viewMode, setViewMode] = useState('graphical');
+
+  const patientQuery = useRef('');
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({
     category: '',
@@ -83,7 +85,7 @@ export default function App() {
     dashboard,
     appointments,
     incomeSummary,
-    financeAnalytics,
+
     loading,
     phcHygieneMissing,
     retryable,
@@ -102,7 +104,8 @@ export default function App() {
       setDispenseContext(null);
       setReceiptAppointment(null);
       setProfileOpen(false);
-      setSearch('');
+      setSearch(page === 'patients' ? patientQuery.current : '');
+      patientQuery.current = '';
       setFilters({ category: '', date: page === 'appointments' ? clinicToday() : '', from: '', to: '' });
       setError('');
       setLoading(Boolean(configs[page] || page === 'dashboard'));
@@ -227,6 +230,7 @@ export default function App() {
   };
   const selectPage = useCallback(
     (page, options = {}) => {
+      if (page === 'patients' && pathname !== '/patients') patientQuery.current = options.search || '';
       if (options.phcTab) setPhcInitialTab(options.phcTab);
       if (options.patientsTab) setPatientsTab(options.patientsTab);
       const path = pathForPage[page] || '/dashboard';
@@ -293,7 +297,7 @@ export default function App() {
   const section = configs[active];
   const subscriptionExpired = user.role !== 'super_admin' && user.subscriptionStatus === 'Expired';
   const subscriptionExpiring = user.role !== 'super_admin' && user.subscriptionStatus === 'Expiring Soon';
-  const clinicMonthlyFee = user.role === 'super_admin' ? null : user.clinic?.monthlyFeePkr;
+
   const accessDenied =
     user.role === 'super_admin'
       ? active !== 'super-admin'
@@ -308,7 +312,7 @@ export default function App() {
           </div>
           <div>
             <strong>mareeez.com</strong>
-            <span>PHC COMPLIANCE SAAS</span>
+            <span>Clinic workspace</span>
           </div>
           <button
             className="mobile-close icon-button"
@@ -327,40 +331,13 @@ export default function App() {
             <span>{roleLabel(user.role)}</span>
           </div>
         </div>
-        <div className="nav-caption">WORKSPACE</div>
-        <nav className="main-nav" aria-label="Main navigation">
-          {visibleNavigation.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              aria-current={active === id ? 'page' : undefined}
-              className={`nav-item ${active === id ? 'selected' : ''}`}
-              onClick={() => selectPage(id)}
-            >
-              <Icon size={18} strokeWidth={1.8} />
-              <span>{label}</span>
-              {id === 'stock' && dashboard?.lowStockItems > 0 && <span className="nav-dot" />}
-              {id === 'phc-registers' && phcHygieneMissing && (
-                <span className="nav-dot" title="Daily hygiene entry due today" />
-              )}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="support-card">
-            <div className="support-icon">
-              <ShieldCheck size={18} />
-            </div>
-            <b>Clinic workspace</b>
-            <p>Clinic records and daily operations.</p>
-            <span>
-              {user.role === 'super_admin'
-                ? 'PLATFORM SAAS'
-                : clinicMonthlyFee == null
-                  ? 'Clinic plan'
-                  : `PKR ${new Intl.NumberFormat('en-PK').format(clinicMonthlyFee)}/MONTH`}
-            </span>
-          </div>
-        </div>
+        <WorkspaceNav
+          items={visibleNavigation}
+          active={active}
+          select={selectPage}
+          lowStock={dashboard?.lowStockItems > 0}
+          hygieneDue={phcHygieneMissing}
+        />
       </aside>
       {mobileNav && (
         <button className="scrim" onClick={() => setMobileNav(false)} aria-label="Close navigation" />
@@ -459,9 +436,7 @@ export default function App() {
                       onNavigate={selectPage}
                       onQuickAction={(type) => setDialog({ mode: 'create', type })}
                       permissions={user.permissions}
-                      analytics={financeAnalytics}
-                      viewMode={viewMode}
-                      setViewMode={setViewMode}
+                      refreshKey={refresh}
                     />
                   )}
                   {active === 'super-admin' && <SuperAdminDashboard onToast={showToast} />}
@@ -512,9 +487,7 @@ export default function App() {
                       filters={filters}
                       setFilters={setFilters}
                       incomeSummary={incomeSummary}
-                      analytics={financeAnalytics}
-                      viewMode={viewMode}
-                      setViewMode={setViewMode}
+
                       permissions={user.permissions}
                       patientsTab={patientsTab}
                       setPatientsTab={setPatientsTab}
@@ -669,22 +642,24 @@ export default function App() {
             </>
           )}
           <footer className="page-footer">
-            <span>
-              © {new Date().getFullYear()} <b>mareeez.com</b> · Clinic records and daily operations.
-            </span>
-            <span>
-              PHC Compliance SaaS ·{' '}
-              <b>
-                {user.role === 'super_admin'
-                  ? 'Platform console'
-                  : clinicMonthlyFee == null
-                    ? 'Clinic plan'
-                    : `PKR ${new Intl.NumberFormat('en-PK').format(clinicMonthlyFee)}/month`}
-              </b>
-            </span>
+            <span>© {new Date().getFullYear()} Mareeez</span>
+            <a href="/privacy" target="_blank" rel="noopener noreferrer">
+              Data &amp; privacy ↗
+            </a>
           </footer>
         </div>
       </main>
+      {!subscriptionExpired && !mobileNav && !avatarMenuOpen && (
+        <PocketNav
+          items={visibleNavigation}
+          active={active}
+          select={selectPage}
+          openMenu={() => {
+            setMobileNav(true);
+            requestAnimationFrame(() => document.querySelector('.mobile-close')?.focus());
+          }}
+        />
+      )}
       {dialog && (
         <RecordDialog
           dialog={dialog}

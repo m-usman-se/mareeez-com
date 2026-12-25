@@ -75,6 +75,7 @@ function FollowUpPanel({ user }) {
     return () => controller.abort();
   }, []);
 
+  if (!loading && !error && !followUps.length) return null;
   return (
     <section className="panel follow-up-panel">
       <div className="panel-heading">
@@ -130,9 +131,7 @@ function FollowUpPanel({ user }) {
             );
           })}
         </div>
-      ) : (
-        <div className="follow-up-empty">No follow-ups due this week.</div>
-      )}
+      ) : null}
     </section>
   );
 }

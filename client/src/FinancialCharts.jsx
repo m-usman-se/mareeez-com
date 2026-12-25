@@ -19,7 +19,30 @@ import {
   YAxis,
 } from 'recharts';
 
-export default function FinancialCharts({ analytics, viewMode, permissions, location }) {
+import { useEffect, useState } from 'react';
+import api from './api.js';
+import { ErrorNotice } from './Feedback.jsx';
+
+export default function FinancialCharts({ refreshKey, viewMode, permissions, location }) {
+  const [analytics, setAnalytics] = useState(null);
+  const [error, setError] = useState('');
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setAnalytics(null);
+    setError('');
+    api
+      .get('/analytics/finance', { signal: controller.signal })
+      .then(({ data }) => {
+        if (!data || typeof data !== 'object') throw new Error();
+        if (!controller.signal.aborted) setAnalytics(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError('Could not load clinic trends.');
+      });
+    return () => controller.abort();
+  }, [refreshKey, attempt, permissions]);
+  if (error) return <ErrorNotice message={error} retry={() => retry((n) => n + 1)} />;
   if (!analytics) return <Skeleton label="Loading financial analytics" />;
   const canEarnings = hasPermission(permissions, 'earnings');
   const canExpenses = hasPermission(permissions, 'expenses');

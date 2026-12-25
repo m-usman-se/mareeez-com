@@ -52,8 +52,8 @@ const incomeFilterCategories = [
 
 const configs = {
   patients: {
-    title: 'Patients & Prescription Slips',
-    subtitle: 'Maintain patient profiles, clinical history, and digitized handwritten Rx slips.',
+    title: 'Patients',
+    subtitle: 'Find a patient or open their prescription history.',
     endpoint: '/patients',
     add: 'Add patient',
     columns: [
@@ -77,7 +77,7 @@ const configs = {
     ],
   },
   appointments: {
-    title: 'Daily Token & Appointments',
+    title: 'Appointments',
     subtitle: 'Book visits and manage your clinic queue.',
     endpoint: '/appointments',
     add: 'New appointment',
@@ -101,7 +101,7 @@ const configs = {
   },
   doctors: {
     title: 'Doctor directory',
-    subtitle: 'Manage doctors, consultation fees, and clinic timings.',
+    subtitle: 'Set consultation fees and clinic hours.',
     endpoint: '/doctors',
     add: 'Add doctor',
     columns: [
@@ -182,7 +182,7 @@ const configs = {
   },
   income: {
     title: 'Earnings',
-    subtitle: 'Review consultation income and add procedure or service income.',
+    subtitle: 'Consultation fees and other clinic income.',
     endpoint: '/income',
     add: 'Add procedure income',
     columns: [

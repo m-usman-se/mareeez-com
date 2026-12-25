@@ -36,18 +36,19 @@ function AuthPage({ onLogin }) {
           </div>
           <div>
             <strong>mareeez.com</strong>
-            <span>PHC COMPLIANCE SAAS</span>
+            <span>Clinic workspace</span>
           </div>
         </div>
         <div className="auth-message">
-          <span className="eyebrow">CLINIC MANAGEMENT &amp; COMPLIANCE PLATFORM</span>
+          <span className="eyebrow">MAREEEZ FOR CLINICS</span>
           <h1>
             From the first token
             <br />
             to the last visit.
           </h1>
-          <p className="auth-subtagline">Keep handwritten prescriptions with each patient’s history.</p>
-          <p>Manage appointments, print prescription slips and prepare five PHC registers for your clinic.</p>
+          <p className="auth-subtagline">
+            Your patient records, daily queue and PHC registers in one workspace.
+          </p>
           <div className="auth-plan-pill">
             <ShieldCheck size={15} /> <a href="/#pricing">Explore plans &amp; request pricing</a>
           </div>
@@ -57,16 +58,16 @@ function AuthPage({ onLogin }) {
         </div>
         <div className="auth-decoration decoration-one" />
         <div className="auth-decoration decoration-two" />
-        <span className="auth-version">MAREEEZ.COM · CLINIC MANAGEMENT &amp; PHC COMPLIANCE PLATFORM</span>
+        <span className="auth-version">MAREEEZ.COM</span>
       </div>
       <div className="auth-panel">
         <form className="auth-form" onSubmit={submit}>
           <div className="auth-form-icon">
             <BrandLogo size={38} />
           </div>
-          <span className="eyebrow">WELCOME TO MAREEEZ.COM</span>
+          <span className="eyebrow">MAREEEZ</span>
           <h2>Sign in to your clinic</h2>
-          <p>Use the email and password provided by your clinic administrator.</p>
+          <p>Enter your clinic email and password.</p>
           <label>
             Email address
             <input

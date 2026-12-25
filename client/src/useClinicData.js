@@ -10,7 +10,6 @@ export function useClinicData({ user, active, search, filters, refresh, setError
   const [dashboard, setDashboard] = useState(null);
   const [appointments, setAppointments] = useState([]);
   const [incomeSummary, setIncomeSummary] = useState(null);
-  const [financeAnalytics, setFinanceAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [phcHygieneMissing, setPhcHygieneMissing] = useState(false);
   const [retryable, setRetryable] = useState(false);
@@ -20,7 +19,6 @@ export function useClinicData({ user, active, search, filters, refresh, setError
     setDashboard(null);
     setAppointments([]);
     setIncomeSummary(null);
-    setFinanceAnalytics(null);
   }, []);
   useEffect(() => {
     const activePage = navigation.find((item) => item.id === active);
@@ -49,16 +47,11 @@ export function useClinicData({ user, active, search, filters, refresh, setError
       setError('');
       try {
         if (active === 'dashboard') {
-          const [stats, visits, analytics] = await Promise.all([
+          const [stats, visits] = await Promise.all([
             api.get('/dashboard', { signal }),
             hasPermission(user.permissions, 'appointments')
               ? api.get('/appointments', { params: { date: clinicToday() }, signal })
               : Promise.resolve({ data: [] }),
-            ['earnings', 'expenses', 'appointments'].some((permission) =>
-              hasPermission(user.permissions, permission),
-            )
-              ? api.get('/analytics/finance', { signal })
-              : Promise.resolve({ data: null }),
           ]);
           if (signal.aborted) return;
           if (!Array.isArray(visits.data))
@@ -68,18 +61,14 @@ export function useClinicData({ user, active, search, filters, refresh, setError
             setPhcHygieneMissing(!stats.data.phcHygieneLoggedToday);
           }
           setAppointments(visits.data.slice(0, 6));
-          setFinanceAnalytics(analytics.data);
         } else {
           const params = {
             ...(search ? { search } : {}),
             ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
           };
-          const [response, summary, analytics] = await Promise.all([
+          const [response, summary] = await Promise.all([
             api.get(configs[active].endpoint, { params, signal }),
             active === 'income' ? api.get('/income/summary', { signal }) : Promise.resolve({ data: null }),
-            active === 'income' || active === 'expenses'
-              ? api.get('/analytics/finance', { signal })
-              : Promise.resolve({ data: null }),
           ]);
           if (signal.aborted) return;
           if (!Array.isArray(response.data) || response.data.some((row) => !row || typeof row !== 'object')) {
@@ -87,7 +76,6 @@ export function useClinicData({ user, active, search, filters, refresh, setError
           }
           setRecords(response.data);
           if (active === 'income') setIncomeSummary(summary.data);
-          if (active === 'income' || active === 'expenses') setFinanceAnalytics(analytics.data);
         }
       } catch (requestError) {
         if (signal.aborted || requestError.code === 'ERR_CANCELED') return;
@@ -113,7 +101,6 @@ export function useClinicData({ user, active, search, filters, refresh, setError
     dashboard,
     appointments,
     incomeSummary,
-    financeAnalytics,
     loading,
     phcHygieneMissing,
     retryable,

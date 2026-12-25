@@ -45,7 +45,19 @@ export default function ClinicTools({ items, active, navigate }) {
   const [offline, setOffline] = useState(!navigator.onLine);
   const [minutes, setMinutes] = useState(localStorage.getItem(preference) || '0');
   const [seconds, setSeconds] = useState(null);
-  const filtered = items.filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()));
+  const synonyms = {
+    appointments: 'queue token booking opd visit',
+    patients: 'prescription history scan rx patient',
+    stock: 'medicine stock pharmacy dispense',
+    income: 'fees payments revenue income',
+    team: 'staff users password',
+    settings: 'branding logo',
+    dashboard: 'dashboard home',
+    'phc-registers': 'hygiene records',
+  };
+  const filtered = items.filter(({ id, label }) =>
+    [label, synonyms[id]].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+  );
   function open() {
     if (document.querySelector('dialog[open],.modal-backdrop,[role="dialog"]')) return;
     setQuery('');
@@ -136,7 +148,7 @@ export default function ClinicTools({ items, active, navigate }) {
           type="search"
           ref={input}
           aria-label="Find a module"
-          placeholder="Find a module"
+          placeholder="Search pages or tasks"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);

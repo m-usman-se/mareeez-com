@@ -48,9 +48,7 @@ function DataPage({
   filters,
   setFilters,
   incomeSummary,
-  analytics,
-  viewMode,
-  setViewMode,
+
   permissions,
   patientsTab,
   setPatientsTab,
@@ -74,10 +72,12 @@ function DataPage({
   const [copiedResetCredentials, setCopiedResetCredentials] = useState(false);
   const [completionTarget, setCompletionTarget] = useState(null);
   const [stockHistoryOpen, setStockHistoryOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('table');
   const isAppointment = config.endpoint === '/appointments';
   const filtered = Boolean(
     search.trim() || filters.category || filters.from || filters.to || (isAppointment && filters.date),
   );
+  const todayEmpty = isAppointment && !search.trim() && filters.date === clinicToday();
   const { visible, pager } = usePage(rows, search, filters);
   const recordName =
     {
@@ -134,12 +134,11 @@ function DataPage({
     <div className="data-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">CLINIC OPERATIONS</div>
           <h1>{config.title}</h1>
           <p>{config.subtitle}</p>
         </div>
         <div className="page-heading-actions">
-          {financial && <ViewToggle mode={viewMode} onChange={setViewMode} />}
+          {financial && <ViewToggle records mode={viewMode} onChange={setViewMode} />}
           {isStock && (
             <button className="secondary-button" onClick={() => setStockHistoryOpen(true)}>
               <Activity size={15} />
@@ -149,7 +148,7 @@ function DataPage({
           {isStock && canSelectDispenseRecipient && (
             <button className="secondary-button" onClick={() => onDispense({})}>
               <Package size={15} />
-              Dispense / Use Stock
+              Dispense stock
             </button>
           )}
           <button className="primary-button" onClick={onCreate}>
@@ -254,7 +253,7 @@ function DataPage({
           )}
           {financial && viewMode === 'graphical' ? (
             <FinancialCharts
-              analytics={analytics}
+              refreshKey={refreshKey}
               viewMode={viewMode}
               permissions={permissions}
               location={config.endpoint === '/income' ? 'income' : 'expenses'}
@@ -286,20 +285,28 @@ function DataPage({
                             <option key={category}>{category}</option>
                           ))}
                         </select>
-                        <input
-                          className="filter-date"
-                          type="date"
-                          aria-label="Filter from date"
-                          value={filters.from}
-                          onChange={(e) => setFilters((state) => ({ ...state, from: e.target.value }))}
-                        />
-                        <input
-                          className="filter-date"
-                          type="date"
-                          aria-label="Filter to date"
-                          value={filters.to}
-                          onChange={(e) => setFilters((state) => ({ ...state, to: e.target.value }))}
-                        />
+                        <label className="period-field">
+                          From
+                          <input
+                            className="filter-date"
+                            type="date"
+                            aria-label="Filter from date"
+                            title="From date"
+                            value={filters.from}
+                            onChange={(e) => setFilters((state) => ({ ...state, from: e.target.value }))}
+                          />
+                        </label>
+                        <label className="period-field">
+                          To
+                          <input
+                            className="filter-date"
+                            type="date"
+                            aria-label="Filter to date"
+                            title="To date"
+                            value={filters.to}
+                            onChange={(e) => setFilters((state) => ({ ...state, to: e.target.value }))}
+                          />
+                        </label>
                       </>
                     )}
                     {isAppointment && (
@@ -314,6 +321,7 @@ function DataPage({
                         <button
                           type="button"
                           className="text-button"
+                          aria-pressed={filters.date === clinicToday()}
                           onClick={() => setFilters((state) => ({ ...state, date: clinicToday() }))}
                         >
                           Today
@@ -321,6 +329,7 @@ function DataPage({
                         <button
                           type="button"
                           className="text-button"
+                          aria-pressed={!filters.date}
                           onClick={() => setFilters((state) => ({ ...state, date: '' }))}
                         >
                           All dates
@@ -332,10 +341,24 @@ function DataPage({
                       <input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder={`Search ${config.title.toLowerCase()}…`}
+                        type="search"
+                        autoComplete="off"
+                        placeholder={isPatients ? 'Name or phone' : `Search ${recordName}…`}
                         aria-label={`Search ${config.title}`}
                       />
                     </label>
+                    {rows.length > 0 && (search || filters.from || filters.to || filters.category) && (
+                      <button
+                        type="button"
+                        className="text-button reset-filters"
+                        onClick={() => {
+                          setSearch('');
+                          setFilters((state) => ({ ...state, from: '', to: '', category: '' }));
+                        }}
+                      >
+                        Clear search &amp; filters
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="table-scroll">
@@ -361,13 +384,23 @@ function DataPage({
                           <td colSpan={config.columns.length + 1} className="table-message">
                             <EmptyState
                               filtered={filtered}
-                              title={filtered ? 'No matching records' : `No ${recordName} yet`}
-                              body={
-                                filtered
-                                  ? 'Try another search or clear your filters.'
-                                  : 'Create the first record for this clinic.'
+                              title={
+                                todayEmpty
+                                  ? 'No visits booked today'
+                                  : filtered
+                                    ? 'No matching records'
+                                    : `No ${recordName} yet`
                               }
-                              actionLabel={filtered ? 'Clear filters' : config.add}
+                              body={
+                                todayEmpty
+                                  ? 'Select New appointment to start today’s queue.'
+                                  : filtered
+                                    ? 'Try another search or clear your filters.'
+                                    : `Select “${config.add}” above to get started.`
+                              }
+                              actionLabel={
+                                todayEmpty ? 'Show all dates' : filtered ? 'Clear filters' : undefined
+                              }
                               onAction={
                                 filtered
                                   ? () => {
@@ -610,12 +643,12 @@ function DataPage({
                                   )}
                                 {config.endpoint === '/patients' && (
                                   <button
-                                    className="row-action"
+                                    className="row-action action-button profile-link"
                                     onClick={() => onViewPatient(row)}
-                                    title="View Profile"
+                                    title="View patient profile"
                                     aria-label={`View Profile for ${row.name}`}
                                   >
-                                    <Eye size={15} />
+                                    <Eye size={15} /> Profile
                                   </button>
                                 )}
                               </div>

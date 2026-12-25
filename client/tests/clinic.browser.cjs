@@ -100,6 +100,12 @@ async function check(browser, width) {
       });
       if (!stacked) errors.push('dashboard actions should stack vertically');
     }
+    if (['expenses', 'income'].includes(name)) {
+      await page.getByRole('button', { name: 'Charts', exact: true }).click();
+      await page.locator('.chart-card').first().waitFor();
+      await page.getByRole('button', { name: 'Records', exact: true }).click();
+      await page.locator('.table-toolbar').waitFor();
+    }
     if (name === 'reports') {
       await page.locator('.report-card-launch').first().click();
     } else if (actions[name]) {
@@ -128,6 +134,23 @@ async function check(browser, width) {
     await page.goto(base + '/dashboard');
     await review('dashboard');
     const origin = await page.evaluate(() => performance.timeOrigin);
+    assert.equal(await page.getByRole('button', { name: 'Book appointment' }).count(), 1);
+    assert.equal(await page.locator('.chart-card').count(), 0);
+    await page.getByRole('button', { name: /Show trends/ }).click();
+    await page.locator('.chart-card').first().waitFor();
+    await page.getByRole('button', { name: /Hide/ }).first().click();
+    await page.getByRole('searchbox', { name: 'Find patient' }).fill('Example');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(base + '/patients');
+    await page.locator('.profile-link').first().waitFor();
+    assert.equal(await page.locator('.search-box input').inputValue(), 'Example');
+    if (width < 681) {
+      await page.locator('.pocket-nav').getByText('Visits').click();
+      await page.waitForURL(base + '/appointments');
+      await page.locator('.pocket-nav').getByText('Home').click();
+    } else await page.goBack();
+    await page.waitForURL(base + '/dashboard');
+    await heading.waitFor();
     await page.getByRole('button', { name: 'Quick access' }).click();
     const finder = page.getByRole('dialog', { name: 'Quick access' });
     await finder.waitFor();

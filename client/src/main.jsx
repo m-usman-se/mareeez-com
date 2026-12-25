@@ -4,6 +4,7 @@ import SessionBoundary from './SessionBoundary.jsx';
 import { BrowserRouter } from 'react-router-dom';
 import { Guard } from './ClinicTools.jsx';
 import './styles.css';
+import './workspace.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -1,6 +1,6 @@
 import { Activity, ClipboardList } from 'lucide-react';
 
-function ViewToggle({ mode, onChange }) {
+function ViewToggle({ mode, onChange, records = false }) {
   return (
     <div className="view-toggle" role="group" aria-label="View mode">
       <button
@@ -9,7 +9,7 @@ function ViewToggle({ mode, onChange }) {
         onClick={() => onChange('table')}
       >
         <ClipboardList size={14} />
-        Summary
+        {records ? 'Records' : 'Summary'}
       </button>
       <button
         aria-pressed={mode === 'graphical'}
