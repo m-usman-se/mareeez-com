@@ -328,7 +328,9 @@
     .sec-head h2{color:#123b38;text-wrap:balance}
     @media(max-width:900px){.hero-grid{grid-template-columns:1fr}.hero-grid>div:first-child{max-width:580px;margin:auto}}
     @media(max-width:600px){.nav-actions .btn-primary{display:none}.nav-actions .btn-outline{display:inline-flex}.mobile-login{display:none}.hero h1{font-size:clamp(2.3rem,10vw,3rem)}.board div{font-size:.72rem;padding:12px 8px}.slip{padding:14px}.kicker{font-size:.81rem}.nav{min-height:65px}.nav-links{top:65px}}
-  </style>
+  .guide-link{display:inline-block;color:#075d56;margin-top:16px;text-decoration:underline;text-underline-offset:4px;font-weight:650}
+    .pilot-row{background:#e6f5ef;padding:42px 0}.pilot-row .container{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}.pilot-row h2{margin:8px 0;font-size:clamp(25px,3vw,35px);color:#123b38}.pilot-row p{color:#385550}
+    </style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -506,11 +508,13 @@
             <span class="feature-icon" aria-hidden="true">01</span>
             <h3>Patient records and OPD tokens</h3>
             <p>Find returning patients by medical record number and check which doctor is seeing them today.</p>
+          <a class="guide-link" href="/opd-token-system">How token numbers work →</a>
           </article>
           <article class="card">
             <span class="feature-icon" aria-hidden="true">02</span>
             <h3>Print + scan prescriptions</h3>
             <p>Print an A4 or A5 slip and attach the handwritten prescription to the visit for the next follow-up.</p>
+          <a class="guide-link" href="/prescription-software">See print and scan steps →</a>
           </article>
           <article class="card">
             <span class="feature-icon" aria-hidden="true">03</span>
@@ -526,6 +530,7 @@
             <span class="feature-icon" aria-hidden="true">05</span>
             <h3>Five PHC registers</h3>
             <p>Export OPD, hygiene, complaints, staff leave, and visitor logs without re-typing.</p>
+          <a class="guide-link" href="/phc-register-software">Review all five registers →</a>
           </article>
           <article class="card">
             <span class="feature-icon" aria-hidden="true">06</span>
@@ -538,6 +543,7 @@
 
     
 
+    <section class="pilot-row"><div class="container"><div><span class="eyebrow">For clinic owners</span><h2>Would it work on your busiest day?</h2><p>Ask your receptionist and a doctor to try one fictional visit, then compare notes.</p></div><a class="btn btn-outline" href="/clinic-pilot">Open the pilot checklist →</a></div></section>
     <section id="pricing" aria-labelledby="pricing-title">
       <div class="container">
         <div class="sec-head">
@@ -621,7 +627,7 @@
         </div>
         <div class="faq-list">
           <details id="demo-privacy"><summary>Where do my demo details go?</summary>
-          <p class="faq-answer">The sample screens run in your browser. Use fictional data only. The inquiry form opens WhatsApp with your clinic details in a draft. Tap Send to share it with Mareeez. Please leave out patient information.</p></details>
+          <p class="faq-answer">The sample screens run in your browser. Use fictional data only. Opening WhatsApp passes the draft details to WhatsApp. Tap Send to share it with Mareeez. Please leave out patient information.</p></details>
           <details>
             <summary>Which five PHC registers are supported?</summary>
             <p class="faq-answer">OPD &amp; Emergency, Consumables &amp; Daily Hygiene, Complaints &amp; Feedback, Staff Leave &amp; Reliever, and Visitor registers with spreadsheet exports.</p>
@@ -653,7 +659,7 @@
       <div class="foot-links">
         <a href="https://wa.me/923058537366">WhatsApp 0305 8537366</a>
         <a href="/login">Login</a>
-        <a href="#demo-privacy">Demo privacy</a>
+        <a href="/privacy">Data &amp; privacy</a><a href="/clinic-pilot">Pilot checklist</a>
       </div>
     </div>
   </footer>
@@ -705,6 +711,8 @@
       });
     });
 
+    const demo = new URLSearchParams(location.search).get('demo');
+    if (['queue','rx','phc'].includes(demo)) activateTab(document.getElementById('tab-' + demo));
     let nextToken = 44;
     const queueBody = document.getElementById('queueBody');
     document.getElementById('addTokenBtn').addEventListener('click', () => {
@@ -776,7 +784,6 @@
     document.querySelectorAll('a[href="#onboarding"]:not([data-plan])').forEach(link => {
       link.addEventListener('click', () => { document.getElementById('request').value = 'Free 15-minute demo'; });
     });
-    document.querySelector('a[href="#demo-privacy"]').onclick = () => { document.getElementById('demo-privacy').open = true; };
     const form = document.getElementById('onboardingForm');
     form.addEventListener('submit', event => {
       event.preventDefault();

@@ -14,6 +14,31 @@
       "source": "/index.html",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/opd-token-system.html",
+      "destination": "/opd-token-system",
+      "permanent": true
+    },
+    {
+      "source": "/prescription-software.html",
+      "destination": "/prescription-software",
+      "permanent": true
+    },
+    {
+      "source": "/phc-register-software.html",
+      "destination": "/phc-register-software",
+      "permanent": true
+    },
+    {
+      "source": "/clinic-pilot.html",
+      "destination": "/clinic-pilot",
+      "permanent": true
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "/privacy",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -68,6 +93,49 @@
     {
       "source": "/super-admin",
       "destination": "/clinic.html"
+    },
+    {
+      "source": "/opd-token-system",
+      "destination": "/opd-token-system.html"
+    },
+    {
+      "source": "/prescription-software",
+      "destination": "/prescription-software.html"
+    },
+    {
+      "source": "/phc-register-software",
+      "destination": "/phc-register-software.html"
+    },
+    {
+      "source": "/clinic-pilot",
+      "destination": "/clinic-pilot.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(), microphone=(), camera=(self)"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+        }
+      ]
     }
   ]
 }
