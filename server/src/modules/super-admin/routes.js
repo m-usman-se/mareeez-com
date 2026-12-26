@@ -5,13 +5,18 @@ import { randomBytes } from 'node:crypto';
 import { Clinic, Doctor, User, moduleKeys, permissionsForRole } from '../../models/index.js';
 import { subscriptionStatus } from '../../middleware/auth.js';
 import { asyncRoute, validateObjectIdParam } from '../../middleware/sanitize.js';
-import { sendWelcomeEmail } from '../../../utils/emailService.js';
+import { sendWelcomeEmail, sendServiceEmail, notifySubscription, senderConfigured } from '../../../utils/emailService.js';
 import {
   dateError, emailError, normalizePakistaniPhone, normalizePersonName, numberError, passwordError,
   personNameError, sendValidationError,
 } from '../../utils/validation.js';
 
+import { templates } from '../../../utils/mailCatalog.js';
+
 const router = Router();
+router.get('/email-templates', (_req, res) => {
+  res.json({ templates, configured: senderConfigured() });
+});
 router.param('id', validateObjectIdParam('id'));
 router.param('clinicId', validateObjectIdParam('clinicId'));
 const planModules = {
@@ -134,6 +139,9 @@ router.patch('/clinics/:id', asyncRoute(async (req, res) => {
   const clinic = await Clinic.findByIdAndUpdate(
     existing._id, { $set: { ...plan, doctorCount, staffCount } }, { new: true, runValidators: true },
   );
+  if (clinic?.subscriptionExpiresAt && +existing.subscriptionExpiresAt !== +clinic.subscriptionExpiresAt) {
+    void notifySubscription(User, clinic);
+  }
   res.json(clinic);
 }));
 
@@ -154,7 +162,9 @@ router.patch('/clinics/:id/subscription', asyncRoute(async (req, res) => {
     return sendValidationError(res, { months: 'Choose a renewal term or a custom future date.' });
   }
   clinic.subscriptionExpiresAt = expiresAt;
+  const changed = clinic.isModified('subscriptionExpiresAt');
   await clinic.save();
+  if (changed) void notifySubscription(User, clinic);
   res.json({ subscriptionExpiresAt: clinic.subscriptionExpiresAt, subscriptionStatus: subscriptionStatus(clinic) });
 }));
 
@@ -179,6 +189,7 @@ router.patch('/clinics/:clinicId/reset-password', asyncRoute(async (req, res) =>
   admin.password = password;
   admin.tokenVersion += 1;
   await admin.save();
+  void sendServiceEmail('security', admin.email);
   res.json({ name: admin.name, email: admin.email, password, clinicName: clinic.name });
 }));
 

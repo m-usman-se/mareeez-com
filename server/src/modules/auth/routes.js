@@ -1,3 +1,4 @@
+import { sendServiceEmail } from '../../../utils/emailService.js';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -67,6 +68,7 @@ router.patch('/change-password', authenticate, asyncRoute(async (req, res) => {
   user.password = newPassword;
   user.tokenVersion += 1;
   await user.save();
+  void sendServiceEmail('security', user.email);
   res.json({ user: publicUser(user, req.clinic), token: sign(user) });
 }));
 
@@ -93,6 +95,7 @@ router.patch('/me', authenticate, asyncRoute(async (req, res) => {
     passwordChanged = true;
   }
   await user.save();
+  if (passwordChanged) void sendServiceEmail('security', user.email);
   res.json({ user: publicUser(user, req.clinic), ...(passwordChanged ? { token: sign(user) } : {}) });
 }));
 

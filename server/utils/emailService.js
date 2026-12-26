@@ -1,152 +1,68 @@
-const RESEND_URL = 'https://api.resend.com/emails';
-const DEFAULT_FROM = 'onboarding@resend.dev';
-const REQUEST_TIMEOUT_MS = 8000;
+import { templates } from './mailCatalog.js';
 
-export function sendWelcomeEmail({ to, name, role, clinicName }) {
-  return prepareAndDeliver(() => {
-    const loginUrl = safeUrl(`${(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '')}/login`);
-    return {
-      to,
-      subject: `Welcome to mareeez.com, ${name}`,
-      html: emailLayout(`
-        <h1>Welcome, ${escapeHtml(name)}</h1>
-        <p>Your mareeez.com account is ready. Sign in with the details below.</p>
-        <table role="presentation" cellpadding="8" cellspacing="0">
-          ${detailRow('Role', role)}
-          ${detailRow('Clinic', clinicName)}
-          ${detailRow('Login email', to)}
-        </table>
-        ${loginButton(loginUrl)}
-        <p style="color:#64748b;font-size:13px">Get your temporary password directly from your administrator and change it after sign-in.</p>
-      `),
-      text: `Welcome to mareeez.com, ${name}.\nRole: ${role}\nClinic: ${clinicName}\nLogin email: ${to}\nGet your temporary password directly from your administrator.\nSign in: ${loginUrl}`,
-    };
-  });
+const dates = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Asia/Karachi' });
+const mailbox = /^[a-z0-9._%+-]+@([a-z0-9.-]+\.[a-z]{2,})$/i;
+
+export function senderConfigured() {
+  const from = process.env.EMAIL_FROM || '';
+  const address = from.match(/^[\w .-]+ <([^<>]+)>$/)?.[1] || from;
+  const domain = address.match(mailbox)?.[1]?.toLowerCase();
+  return Boolean(process.env.RESEND_API_KEY && domain && domain !== 'resend.dev'
+    && domain === process.env.MAIL_APPROVED_DOMAIN?.toLowerCase());
 }
 
-export function sendPasswordResetEmail({ to, name, resetUrl, expiresIn = '1 hour' }) {
-  return prepareAndDeliver(() => {
-    const link = safeUrl(resetUrl);
-    return {
-      to,
-      subject: 'Reset your mareeez.com password',
-      html: emailLayout(`
-        <h1>Password reset</h1>
-        <p>Hello ${escapeHtml(name)}, use the secure link below to reset your password. This link expires in ${escapeHtml(expiresIn)}.</p>
-        ${loginButton(link, 'Reset password')}
-      `),
-      text: `Hello ${name}, reset your mareeez.com password using this link: ${link}\nThis link expires in ${expiresIn}.`,
-    };
-  });
-}
-
-export function sendSubscriptionExpiryAlert({ to, name, clinicName, expiresAt }) {
-  return prepareAndDeliver(() => {
-    const loginUrl = safeUrl(`${(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '')}/login`);
-    return {
-      to,
-      subject: 'Your mareeez.com clinic subscription is expiring',
-      html: emailLayout(`
-        <h1>Subscription reminder</h1>
-        <p>Hello ${escapeHtml(name)}, the subscription for ${escapeHtml(clinicName)} expires on ${escapeHtml(expiresAt)}.</p>
-        <p>Please contact your platform administrator to renew access.</p>
-        ${loginButton(loginUrl)}
-      `),
-      text: `Hello ${name}, the subscription for ${clinicName} expires on ${expiresAt}. Please contact your platform administrator to renew access.\nSign in: ${loginUrl}`,
-    };
-  });
-}
-
-export function sendAnnouncementEmail({ to, name, subject, message }) {
-  return prepareAndDeliver(() => {
-    const safeSubject = String(subject || 'mareeez.com update').replace(/[\r\n]+/g, ' ').slice(0, 180);
-    return {
-      to,
-      subject: safeSubject,
-      html: emailLayout(`<h1>Hello ${escapeHtml(name)}</h1><p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>`),
-      text: `Hello ${name},\n\n${message}`,
-    };
-  });
-}
-
-async function prepareAndDeliver(createMessage) {
+// This module handles individual service events only. Never pass request bodies through.
+export async function sendServiceEmail(key, to, variables = {}, eventId) {
   try {
-    return await deliver(createMessage());
-  } catch (error) {
-    console.warn('[email] Message preparation failed.', { name: error.name });
-    return false;
-  }
-}
-
-async function deliver({ to, subject, html, text }) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    console.warn('[email] Skipped: RESEND_API_KEY is not configured.');
-    return false;
-  }
-  if (typeof to !== 'string' || !to.trim()) {
-    console.warn('[email] Skipped: recipient is missing.');
-    return false;
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const response = await fetch(RESEND_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: process.env.EMAIL_FROM || DEFAULT_FROM,
-        to: [to.trim()],
-        subject,
-        html,
-        text,
-      }),
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      console.warn('[email] Resend rejected the message.', { status: response.status });
-      return false;
+    const entry = templates.find(t => t.alias === 'mareeez-' + key);
+    if (!entry || entry.mode === 'Opt-in broadcast' || !senderConfigured()
+        || typeof to !== 'string' || !mailbox.test(to)) return false;
+    if (entry.fields.length !== Object.keys(variables).length) return false;
+    const template = { id: entry.id };
+    if (entry.fields.length) template.variables = {};
+    for (const field of entry.fields) {
+      const value = variables[field];
+      if (typeof value !== 'string' || !value.trim() || /[<>"'\x00-\x1f]/.test(value)) return false;
+      if (field === 'RESET_URL') {
+        const url = new URL(value);
+        if (url.protocol !== 'https:' || url.username || url.password ||
+            url.origin !== new URL(process.env.CLIENT_URL).origin) return false;
+      } else if (value.length > 100 || /[&{}]/.test(value)) return false;
+      template.variables[field] = value;
     }
-    return true;
-  } catch (error) {
-    console.warn('[email] Resend request failed.', { name: error.name });
+    const headers = { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' };
+    if (eventId) headers['Idempotency-Key'] = entry.alias + '/' + eventId;
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST', headers, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], template }),
+    });
+    if (!response.ok) console.warn('[mail] Delivery rejected', key, response.status);
+    return response.ok;
+  } catch {
+    console.warn('[mail] Delivery unavailable', key);
     return false;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
-function emailLayout(content) {
-  return `<!doctype html>
-    <html><body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#1E293B">
-      <div style="max-width:600px;margin:32px auto;background:#FFFFFF;border-radius:12px;overflow:hidden">
-        <div style="padding:24px 32px;background:#0D9488;color:#FFFFFF;font-size:20px;font-weight:bold">mareeez.com</div>
-        <div style="padding:28px 32px;line-height:1.6">${content}</div>
-        <div style="padding:16px 32px;background:#f8fafc;color:#64748b;font-size:12px">Clinic Management &amp; PHC Compliance Platform</div>
-      </div>
-    </body></html>`;
+export const sendWelcomeEmail = ({ to }) => sendServiceEmail('onboarding', to);
+export const sendPasswordResetEmail = ({ to, resetUrl, expiresIn = '1 hour' }) =>
+  sendServiceEmail('authentication', to, { VALID_FOR: expiresIn, RESET_URL: resetUrl });
+
+export function sendSubscriptionExpiryAlert({ to, expiresAt }) {
+  const date = new Date(expiresAt);
+  if (!(date > new Date())) return Promise.resolve(false);
+  return sendServiceEmail('reminder', to, { END_DATE: dates.format(date) });
 }
 
-function detailRow(label, value) {
-  return `<tr><td style="color:#64748b">${escapeHtml(label)}</td><td style="color:#1E293B;font-weight:bold">${escapeHtml(value)}</td></tr>`;
-}
-
-function loginButton(url, label = 'Sign in to mareeez.com') {
-  return `<p style="margin:24px 0"><a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 20px;background:#0D9488;color:#FFFFFF;text-decoration:none;border-radius:6px">${escapeHtml(label)}</a></p>`;
-}
-
-function safeUrl(value) {
-  const url = new URL(value);
-  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Email link must use HTTP or HTTPS.');
-  return url.toString();
-}
-
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[character]);
+export async function notifySubscription(User, clinic) {
+  if (!senderConfigured() || !clinic.subscriptionExpiresAt) return;
+  try {
+    const admin = await User.findOne({ clinicId: clinic._id, role: 'clinic_admin' })
+      .sort({ createdAt: 1 }).select('email');
+    if (admin) await sendServiceEmail('subscription', admin.email,
+      { END_DATE: dates.format(clinic.subscriptionExpiresAt) },
+      clinic._id + '-' + new Date(clinic.subscriptionExpiresAt).getTime());
+  } catch {
+    console.warn('[mail] Subscription notification unavailable');
+  }
 }

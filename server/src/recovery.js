@@ -1,3 +1,4 @@
+import { sendServiceEmail } from '../utils/emailService.js';
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import { gzip, gunzip } from 'node:zlib';
 import { promisify } from 'node:util';
@@ -126,7 +127,10 @@ export function scheduleRecovery(db) {
     if (active) return;
     active = true;
     try { await daily(db); }
-    catch (err) { console.error('Recovery snapshot failed', err.name, err.code || 'check configuration and size'); }
+    catch (err) {
+      console.error('Recovery snapshot failed', err.name, err.code || 'check configuration and size');
+      void sendServiceEmail('system-alert', process.env.SUPER_ADMIN_EMAIL, {}, new Date().toISOString().slice(0, 10));
+    }
     finally { active = false; }
   };
   void tick();

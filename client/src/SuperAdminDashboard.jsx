@@ -331,6 +331,7 @@ function SuperAdminDashboard({ onToast }) {
   return (
     <div className="super-admin-page">
       <RecoveryPanel />
+      <EmailTemplates />
       <div className="page-heading">
         <div>
           <div className="eyebrow">PLATFORM OPERATIONS</div>
@@ -829,3 +830,41 @@ function SuperAdminDashboard({ onToast }) {
 }
 
 export { SuperAdminDashboard };
+
+function EmailTemplates() {
+  const [catalog, setCatalog] = useState(null);
+  const [failed, setFailed] = useState(false);
+  async function loadTemplates() {
+    setFailed(false);
+    try {
+      const { data } = await api.get('/super-admin/email-templates');
+      if (!Array.isArray(data?.templates)) throw new Error();
+      setCatalog(data);
+    } catch {
+      setFailed(true);
+    }
+  }
+  return (
+    <details className="my-4 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800"
+      onToggle={event => { if (event.currentTarget.open && !catalog) void loadTemplates(); }}>
+      <summary className="cursor-pointer font-semibold">Email templates · Resend</summary>
+      {failed ? <button type="button" className="mt-3 underline" onClick={loadTemplates}>Unable to load templates. Retry</button>
+        : !catalog ? <p role="status">Loading templates…</p> : <>
+          <p className="mt-3 text-sm font-medium">{catalog.configured
+            ? 'Sender configured. Check delivery events in Resend.'
+            : 'Delivery paused. Verify a sending domain and configure the sender on Render.'}</p>
+          <p className="my-2 text-sm">Open a template to review it in Resend. Use broadcasts only for subscribers who opted in. Never include patient data.</p>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {catalog.templates.map(item => <li key={item.id} className="min-w-0">
+              <a href={'https://resend.com/templates/' + item.id} target="_blank" rel="noopener noreferrer"
+                className="block h-full rounded-xl border border-slate-200 p-3 hover:border-teal-600 focus-visible:outline-teal-700">
+                <strong className="block text-sm text-teal-800">{item.category} ↗</strong>
+                <span className="block py-1 text-sm">{item.subject}</span>
+                <span className="block text-xs text-slate-600">{item.mode}</span>
+              </a>
+            </li>)}
+          </ul>
+        </>}
+    </details>
+  );
+}

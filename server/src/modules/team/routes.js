@@ -3,7 +3,7 @@ import { Clinic, moduleKeys, normalizePermissions, User } from '../../models/ind
 import { requirePermission } from '../../middleware/auth.js';
 import { asyncRoute, validateObjectIdParam } from '../../middleware/sanitize.js';
 import { emailError, normalizePersonName, passwordError, personNameError, sendValidationError } from '../../utils/validation.js';
-import { sendWelcomeEmail } from '../../../utils/emailService.js';
+import { sendWelcomeEmail, sendServiceEmail } from '../../../utils/emailService.js';
 
 const router = Router();
 router.param('id', validateObjectIdParam('id'));
@@ -72,6 +72,8 @@ router.patch('/:id', asyncRoute(async (req, res) => {
     if (nameError) return sendValidationError(res, { name: nameError });
     user.name = normalizePersonName(req.body.name);
   }
+  const previousEmail = user.email;
+  const previousPermissions = JSON.stringify(user.permissions);
   if (req.body.email !== undefined) {
     const email = String(req.body.email).toLowerCase().trim();
     const validationMessage = emailError(email);
@@ -97,6 +99,10 @@ router.patch('/:id', asyncRoute(async (req, res) => {
     user.staffTitle = staffTitle;
   }
   await user.save();
+  if (req.body.password) void sendServiceEmail('security', previousEmail);
+  if (req.body.permissions !== undefined && previousPermissions !== JSON.stringify(user.permissions)) {
+    void sendServiceEmail('notification', user.email);
+  }
   res.json(publicMember(user));
 }));
 
