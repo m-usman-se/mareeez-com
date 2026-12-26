@@ -25,11 +25,12 @@ window.addEventListener('message', ({origin,source,data}) => {
   for (const [key,value] of Object.entries(data.campaign || {})) {
     if (/^utm_(source|medium|campaign|content)$/.test(key) && /^[a-z_]{1,32}$/.test(value)) url.searchParams.set(key,value);
   }
+  document.title = page === '/' ? 'Mareeez | Clinic management' : 'Mareeez | Clinic survey';
   gtag('consent','default',{ analytics_storage:'granted', ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied' });
   gtag('js',new Date());
   gtag('config',id,{
     page_location:url.href, page_referrer:'',
-    page_title:page === '/' ? 'Mareeez | Clinic management' : 'Mareeez | Clinic survey',
+    page_title:document.title,
     allow_google_signals:false, allow_ad_personalization_signals:false,
     cookie_domain:location.hostname
   });
