@@ -1,3 +1,4 @@
+import { Skeleton } from './Feedback.jsx';
 import './clinical.css';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -472,9 +473,7 @@ export function PHCRegistersPage({ user, initialTab = 'opd_emergency', permissio
         </div>
         {loading || loadFailed || !rows.length ? (
           <div className="clinical-state" role="status">
-            {loading ? <div className="motion-safe:animate-pulse space-y-3" aria-label="Loading entries">
-              <div className="h-3 rounded bg-slate-200" /><div className="h-3 w-3/4 rounded bg-slate-200" />
-            </div> : loadFailed ? (
+            {loading ? <Skeleton label="Loading register entries…" rows={2}/> : loadFailed ? (
               <button type="button" className="secondary-button" onClick={refresh}>Retry loading entries</button>
             ) : filtered ? 'No entries match these filters.' : <>
               <ClipboardCheck className="mx-auto mb-2 text-teal-700" />

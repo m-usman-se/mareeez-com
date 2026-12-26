@@ -156,8 +156,8 @@ function Dashboard({ stats, appointments, loading, onNavigate, onQuickAction, pe
                 </i>
                 {label}
               </span>
-              <strong>{loading ? '—' : value}</strong>
-              <small>{loading ? 'Loading…' : detail}</small>
+              <strong>{loading ? <span className="mrz-blank" aria-hidden="true" /> : value}</strong>
+              <small>{loading ? <span className="mrz-blank short" aria-hidden="true" /> : detail}</small>
             </button>
           ))}
         </section>

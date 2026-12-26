@@ -1,7 +1,7 @@
 import { WorkspaceNav, PocketNav } from './WorkspaceNav.jsx';
 import { useClinicData } from './useClinicData.js';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ErrorNotice, Skeleton } from './Feedback.jsx';
+import { ErrorNotice, WorkspaceLoader } from './Feedback.jsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, Check, Menu, ShieldCheck, Stethoscope, X } from 'lucide-react';
 import ClinicTools, { deferred } from './ClinicTools.jsx';
@@ -243,13 +243,7 @@ export default function App() {
     [pathname, active, navigate],
   );
 
-  if (!authReady || (user && active === 'login'))
-    return (
-      <div className="mx-auto mt-20 max-w-lg px-5">
-        <p className="px-4 font-semibold text-slate-700">Checking your clinic access…</p>
-        <Skeleton label="Checking access" />
-      </div>
-    );
+  if (!authReady || (user && active === 'login')) return <WorkspaceLoader />;
   if (sessionError)
     return (
       <main

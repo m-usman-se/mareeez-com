@@ -375,7 +375,7 @@ function DataPage({
                       {loading && (
                         <tr>
                           <td colSpan={config.columns.length + 1} className="table-message">
-                            <Skeleton />
+                            <Skeleton label={`Loading ${recordName}…`} />
                           </td>
                         </tr>
                       )}

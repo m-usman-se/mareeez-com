@@ -1,6 +1,7 @@
+import { Skeleton } from './Feedback.jsx';
 import { ModalSurface } from './ModalSurface.jsx';
 import { useEffect, useState } from 'react';
-import { Activity, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import api from './api.js';
 import { Status } from './cells.jsx';
 
@@ -56,9 +57,7 @@ function StockHistoryModal({ onClose }) {
           </div>
         )}
         {loading ? (
-          <div className="analytics-loading">
-            <Activity size={18} /> Loading stock movements…
-          </div>
+          <Skeleton label="Loading stock movements…" rows={0} />
         ) : transactions.length ? (
           <div className="table-scroll stock-history-scroll">
             <table>

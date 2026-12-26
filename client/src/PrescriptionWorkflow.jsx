@@ -1,3 +1,4 @@
+import { Skeleton } from './Feedback.jsx';
 import './clinical.css';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -786,7 +787,7 @@ export function SlipPreviewModal({ prescription, onClose, onReplaceSlip }) {
         </div>
 
         <div className="slip-viewer-body">
-          {loading && <div className="analytics-loading"><Activity size={17} /> Loading scanned slip…</div>}
+          {loading && <Skeleton label="Loading scanned slip…" rows={1}/>}
           {error && <div className="form-error" role="alert">{error}</div>}
           {!loading && !error && blobUrl && (
             isPdf ? (
@@ -884,10 +885,7 @@ export function PatientsSlipsSection({ onWritePrescription, onViewSlip, refreshK
         </div>
       </div>
 
-      {loading ? <div className="clinical-state motion-safe:animate-pulse" role="status">
-        Loading prescriptions…
-        <div className="mt-3 h-3 rounded bg-slate-200" />
-      </div> : error ? <div role="alert" className="clinical-state">
+      {loading ? <Skeleton label="Loading prescriptions…"/> : error ? <div role="alert" className="clinical-state">
         <p className="mb-3 text-red-700">{error}</p>
         <button type="button" className="secondary-button" onClick={retry}>Retry</button>
       </div> : !items.length ? <div className="clinical-state" role="status">

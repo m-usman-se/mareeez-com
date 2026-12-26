@@ -32,9 +32,19 @@ test('clinic pages and guide routes are distinct and internal links resolve', ()
   for(const url of urls) for(const [,href] of html(new URL(url).pathname).matchAll(/<a [^>]*?href="([^"]+)"/g)){
     const target=new URL(href,url);
     if(target.origin!==origin) continue;
+    if(target.pathname==='/clinic-tour.mp4'){assert.equal(readFileSync(new URL('../public/clinic-tour.mp4',import.meta.url)).toString('ascii',4,8),'ftyp');continue;}
     assert.ok(target.pathname==='/'||paths.has(target.pathname),href);
     linked.add(target.pathname);
     if(target.hash) assert.ok(html(target.pathname).includes('id="'+target.hash.slice(1)+'"'),href);
   }
   for(const url of urls) assert.ok(linked.has(new URL(url).pathname));
+});
+test('tour has a local MP4, poster and text alternative without autoplay',()=>{
+  const video=html('/').match(/<video[^>]+>/)?.[0] || '';
+  assert.match(video,/preload="none"/);
+  assert.match(video,/src="\/clinic-tour\.mp4"/);
+  assert.match(video,/poster="\/clinic-tour\.webp"/);
+  assert.doesNotMatch(video,/autoplay/);
+  assert.match(html('/'),/id="tour-description"/);
+  assert.equal(readFileSync(new URL('../public/clinic-tour.webp',import.meta.url)).toString('ascii',8,12),'WEBP');
 });

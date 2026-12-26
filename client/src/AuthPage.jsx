@@ -1,3 +1,4 @@
+import { PulseTrace, WaitText } from './Feedback.jsx';
 import { useState } from 'react';
 import { Eye, EyeOff, ArrowRight, ShieldCheck } from 'lucide-react';
 import api from './api.js';
@@ -112,9 +113,23 @@ function AuthPage({ onLogin }) {
             </div>
           )}
           <button className="primary-button auth-submit" disabled={busy}>
-            {busy ? 'Please wait…' : 'Sign in'}
-            <ArrowRight size={16} />
+            {busy ? (
+              <>
+                <PulseTrace />
+                Signing in…
+              </>
+            ) : (
+              <>
+                Sign in
+                <ArrowRight size={16} />
+              </>
+            )}
           </button>
+          {busy && (
+            <div className="mrz-delay mt-3 text-center text-sm text-slate-600" role="status">
+              <WaitText label="Checking your account…" />
+            </div>
+          )}
           <details className="login-help">
             <summary>Forgot your password?</summary>
             <p>

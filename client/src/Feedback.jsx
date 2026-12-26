@@ -1,16 +1,58 @@
+import { useState, useEffect } from 'react';
 import { ClipboardList, Plus, SearchX, X, AlertCircle } from 'lucide-react';
-export function Skeleton({ label = 'Loading records', rows = 3 }) {
+
+export function WaitText({ label }) {
+  const [slow, setSlow] = useState(false);
+  const [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 5500);
+    const update = () => setOffline(!navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  if (offline) return 'You’re offline. Check your connection.';
+  return slow ? 'Still working. This can take a moment on the first visit.' : label;
+}
+export function PulseTrace() {
+  const line = 'M2 16 H16 L20 11 L25 25 L32 3 L37 20 L41 16 H58';
   return (
-    <div role="status" className="w-full min-w-0 space-y-3 px-4 py-5 text-left">
-      <span className="sr-only">{label}</span>
+    <svg className="mrz-trace" viewBox="0 0 60 28" aria-hidden="true">
+      <path d={line} />
+      <path d={line} pathLength="100" />
+    </svg>
+  );
+}
+export function WorkspaceLoader() {
+  return (
+    <main className="mrz-start">
+      <div role="status" className="mrz-delay">
+        <img src="/mareeez-logo.png" width="56" height="56" alt="" />
+        <strong>Mareeez</strong>
+        <span className="mrz-track" aria-hidden="true" />
+        <small>
+          <WaitText label="Checking your clinic access…" />
+        </small>
+      </div>
+    </main>
+  );
+}
+export function Skeleton({ label = 'Loading records…', rows = 3 }) {
+  return (
+    <div className="mrz-load mrz-delay" role="status">
+      <div className="mrz-caption">
+        <PulseTrace />
+        <WaitText label={label} />
+      </div>
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} aria-hidden="true" className="flex items-center gap-3 motion-safe:animate-pulse">
-          <span className="h-9 w-9 shrink-0 rounded-xl bg-slate-100" />
-          <div className="flex-1 space-y-2">
-            <div className="h-3 w-1/3 rounded bg-slate-200" />
-            <div className="h-2 w-2/3 rounded bg-slate-100" />
-          </div>
-          <span className="h-6 w-16 rounded-full bg-slate-100" />
+        <div key={i} aria-hidden="true" className="mrz-row">
+          <i />
+          <span />
+          <b />
         </div>
       ))}
     </div>

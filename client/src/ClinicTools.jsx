@@ -10,7 +10,7 @@ export function deferred(load) {
   return function LazyView(props) {
     return (
       <Guard>
-        <React.Suspense fallback={<Skeleton label="Loading view" />}>
+        <React.Suspense fallback={<Skeleton label="Opening workspace…" rows={2} />}>
           <View {...props} />
         </React.Suspense>
       </Guard>

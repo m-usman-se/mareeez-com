@@ -313,21 +313,22 @@
     .hero h1 em{display:block;font:italic 1.08em/1.05 Georgia,serif;color:#08756b;letter-spacing:-.045em}
     .hero p{line-height:1.65;max-width:49ch}.hero .trust-line{font-size:.9rem}
     .btn-primary{background:#04685f;box-shadow:none}.btn{border-radius:8px}
-    .desk{background:#073f3c;color:white;box-shadow:0 18px 40px #21473e22;border-radius:20px;padding:clamp(18px,2.4vw,34px);max-width:550px;width:100%;margin:auto}
-    .desk-top,.slip,.try{display:flex;align-items:center;justify-content:space-between}
-    .desk-top{font-size:1.2rem;font-weight:700}.desk-top small{font-size:.76rem;font-weight:400;color:#d3ebe1}
-    .board{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
-    .board div{display:grid;padding:16px 12px;gap:4px;border-radius:10px;font-size:.8rem}
-    .board strong,.slip strong{font:600 clamp(2rem,3.6vw,3.4rem)/1.22 monospace;letter-spacing:-.05em}
-    .called{background:#c9f3d9;color:#0b4039}.waiting{background:#19534f}
-    .slip{color:#123b38;background:#fffdf5;padding:16px 22px;transform:rotate(-2deg);font-size:.8rem;line-height:1.5;box-shadow:0 6px 10px #072e3077;border-radius:4px}
-    .slip b{text-transform:uppercase;letter-spacing:.14em}
-    .slip strong{padding-left:6%;border-left:2px dashed #adc1ba;font-size:clamp(1.75rem,3vw,2.7rem)}
-    .try{margin-top:24px;color:white;font-weight:600}.try span{font-size:1.4rem}
-    .try:hover{text-decoration:underline}
+    .clinic-tour{margin:auto;width:100%;max-width:640px;min-width:0;scroll-margin-top:110px}
+    .film-box{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 15px 40px #0c313324;background:#10293d}
+    .film-box video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#10293d}
+    .film-play{position:absolute;inset:0;width:100%;border:0;display:flex;justify-content:center;align-items:center;background:transparent;cursor:pointer}
+    .film-play[hidden]{display:none}
+    .film-play:focus-visible{outline:4px solid #a1f2d6;outline-offset:-6px}
+    .film-play span{display:grid;place-items:center;width:clamp(46px,5vw,68px);aspect-ratio:1;border-radius:50%;color:#093b37;background:#a1f2d6;box-shadow:0 0 0 7px #ffffff36,0 3px 16px #05273952}
+    .film-play:hover span{background:white}
+    .clinic-tour figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;color:#184944;font-size:.9rem;margin:16px 2px 0}
+    .clinic-tour figcaption small{font-size:.8rem;color:#465f63}
+    .clinic-tour summary{cursor:pointer;color:#07645c;font-size:.85rem;margin-top:9px;width:fit-content}
+    .hero .clinic-tour p{font-size:.9rem;margin-top:6px}
+    .clinic-tour a{text-decoration:underline}
     .sec-head h2{color:#123b38;text-wrap:balance}
     @media(max-width:900px){.hero-grid{grid-template-columns:1fr}.hero-grid>div:first-child{max-width:580px;margin:auto}}
-    @media(max-width:600px){.nav-actions .btn-primary{display:none}.nav-actions .btn-outline{display:inline-flex}.mobile-login{display:none}.hero h1{font-size:clamp(2.3rem,10vw,3rem)}.board div{font-size:.72rem;padding:12px 8px}.slip{padding:14px}.kicker{font-size:.81rem}.nav{min-height:65px}.nav-links{top:65px}}
+    @media(max-width:600px){.nav-actions .btn-primary{display:none}.nav-actions .btn-outline{display:inline-flex}.mobile-login{display:none}.hero h1{font-size:clamp(2.3rem,10vw,3rem)}.kicker{font-size:.81rem}.nav{min-height:65px}.nav-links{top:65px}}
   .guide-link{display:inline-block;color:#075d56;margin-top:16px;text-decoration:underline;text-underline-offset:4px;font-weight:650}
     .pilot-row{background:#e6f5ef;padding:42px 0}.pilot-row .container{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}.pilot-row h2{margin:8px 0;font-size:clamp(25px,3vw,35px);color:#123b38}.pilot-row p{color:#385550}
     </style>
@@ -377,15 +378,23 @@
           </div>
           <p class="trust-line">Already using Mareeez? <a href="/login"><u>Sign in to your clinic</u></a></p>
         </div>
-        <aside class="desk" aria-label="Sample OPD queue">
-          <div class="desk-top"><span>OPD reception</span><small>Sample clinic</small></div>
-          <div class="board">
-            <div class="called"><span>In consultation</span><strong>#042</strong><span>Room 1 · Follow-up</span></div>
-            <div class="waiting"><span>Next in line</span><strong>#043</strong><span>General OPD</span></div>
+        <figure class="clinic-tour" id="tour" aria-label="Mareeez product tour">
+          <div class="film-box">
+            <video id="clinic-film" width="1280" height="720" controls playsinline preload="none"
+              aria-label="Mareeez clinic walkthrough, silent with on-screen text" aria-describedby="tour-description"
+              poster="/clinic-tour.webp" src="/clinic-tour.mp4">
+              <a href="/clinic-tour.mp4">Watch the 20-second walkthrough</a>
+            </video>
+            <button type="button" class="film-play" hidden aria-label="Play the 20-second clinic tour">
+              <span><svg width="45%" height="45%" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3 22 12 6 21Z"/></svg></span>
+            </button>
           </div>
-          <div class="slip"><div><b>OPD token</b><br>General consultation<br>Room 1</div><strong>#044</strong></div>
-          <a class="try" href="#live-demo">Issue a sample token <span>→</span></a>
-        </aside>
+          <figcaption><strong>Watch Mareeez in action</strong><small>20 seconds · Sample clinic</small></figcaption>
+          <p id="tour-error" role="status" hidden>Video unavailable. <a href="/clinic-tour.mp4">Open the MP4</a> or <a href="#live-demo">try the interactive demo</a>.</p>
+          <details><summary>Read the walkthrough</summary>
+            <p id="tour-description">At reception, check today’s queue and see who’s with the doctor. Search by name or phone to open a patient’s profile. In Appointments, check the OPD token and fee, then start the visit. Staff can print or export the five PHC registers and download earnings reports in Excel.</p>
+          </details>
+        </figure>
       </div>
     </section>
 
@@ -665,6 +674,26 @@
   </footer>
 
   <script>
+    (() => {
+      const film = document.getElementById('clinic-film');
+      const play = document.querySelector('.film-play');
+      const error = document.getElementById('tour-error');
+      function fallback() {
+        play.hidden = true;
+        film.controls = true;
+        error.hidden = false;
+      }
+      film.addEventListener('error', fallback);
+      if (film.error) return fallback();
+      film.controls = false;
+      play.hidden = false;
+      play.addEventListener('click', () => {
+        play.hidden = true;
+        film.controls = true;
+        film.focus();
+        film.play().catch(err => { if (err.name !== 'AbortError') fallback(); });
+      });
+    })();
     const menuToggle = document.getElementById('menuToggle');
     const navLinks = document.getElementById('primary-navigation');
     function closeNavigation() {

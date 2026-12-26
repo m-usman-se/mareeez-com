@@ -1,5 +1,6 @@
+import { Skeleton } from './Feedback.jsx';
 import { useEffect, useState } from 'react';
-import { Activity, CalendarDays, MessageCircle } from 'lucide-react';
+import { CalendarDays, MessageCircle } from 'lucide-react';
 import { hasPermission } from './formatters.js';
 import api from './api.js';
 import { doctorLabel, openWhatsApp } from './clinicUtils.js';
@@ -91,9 +92,7 @@ function FollowUpPanel({ user }) {
         </div>
       )}
       {loading ? (
-        <div className="follow-up-empty">
-          <Activity size={15} /> Loading follow-ups…
-        </div>
+        <Skeleton label="Checking follow-ups…" rows={0} />
       ) : followUps.length ? (
         <div className="follow-up-list">
           {followUps.map((item) => {
