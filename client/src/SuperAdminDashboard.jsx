@@ -332,6 +332,7 @@ function SuperAdminDashboard({ onToast }) {
     <div className="super-admin-page">
       <RecoveryPanel />
       <EmailTemplates />
+      <ResearchSummary />
       <div className="page-heading">
         <div>
           <div className="eyebrow">PLATFORM OPERATIONS</div>
@@ -867,4 +868,37 @@ function EmailTemplates() {
         </>}
     </details>
   );
+}
+
+function ResearchSummary() {
+  const [data, setData] = useState(null);
+  const [status, setStatus] = useState('');
+  async function refresh() {
+    setStatus('Loading…');
+    try {
+      const response = await api.get('/super-admin/research');
+      setData(response.data);
+      setStatus('');
+    } catch { setStatus('Could not load results. Please retry.'); }
+  }
+  return <details className="my-4 rounded-xl border bg-white p-4" onToggle={e => {
+    if (e.currentTarget.open && !data) void refresh();
+  }}>
+    <summary className="cursor-pointer font-semibold">Clinic survey &amp; email requests</summary>
+    <div className="my-3 flex flex-wrap gap-4">
+      <a href="/survey" className="underline">View survey</a>
+      <button type="button" onClick={refresh} disabled={status === 'Loading…'}>Refresh totals</button>
+    </div>
+    <p role="status">{status}</p>
+    {data && <>
+      <p>{data.responses} submissions · {data.signups} email requests pending confirmation</p>
+      <p className="text-sm">Last 90 days. Submissions are self-reported and may include repeat respondents.</p>
+      <div className="grid gap-3 py-3 sm:grid-cols-2 lg:grid-cols-3">
+        {Object.entries(data.totals).map(([key, rows]) => <div className="rounded-lg border p-3" key={key}>
+          <strong className="capitalize">{key}</strong>
+          {rows.map(row => <div key={row._id} className="flex justify-between gap-2 text-sm"><span>{row._id}</span><b>{row.count}</b></div>)}
+        </div>)}
+      </div>
+    </>}
+  </details>;
 }

@@ -42,6 +42,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/survey", "destination": "/survey.html" },
     {
       "source": "/login",
       "destination": "/clinic.html"

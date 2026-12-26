@@ -575,10 +575,11 @@
           <article class="card pricing-card featured">
             <span class="plan-label">Up to 3 doctors</span>
             <h3>Small Clinic Full Suite</h3>
+            <p class="price"><strong>PKR 5,000</strong> / month per clinic</p>
             
             <p>Up to 3 doctors and 5 staff with OPD queue, medicine stock, accounts, reports, staff permissions, and all 5 PHC registers.</p>
             <div class="cta-stack">
-              <a class="btn btn-primary" href="#onboarding" data-plan="Small Clinic Full Suite">Ask for pricing</a>
+              <a class="btn btn-primary" href="#onboarding" data-plan="Small Clinic Full Suite">Discuss this plan</a>
               <a class="btn btn-outline btn-sm" href="/login">Existing Clinic Login</a>
             </div>
           </article>
@@ -660,6 +661,21 @@
         </div>
       </div>
     </section>
+    <section class="container" style="padding:32px 20px" aria-label="Clinic research">
+      <h2 style="font-size:1.5rem">Help shape the next clinic update</h2>
+      <p style="margin:12px 0">Work in a clinic? Tell us what slows down your day. No patient details needed.</p>
+      <a class="btn btn-primary" href="/survey" id="research-link">Take the 7-question survey</a>
+      <a class="btn btn-outline" href="/survey#updates">Get email updates</a>
+    </section>
+    <script>
+      const researchParams = new URLSearchParams(location.search);
+      const campaign = new URLSearchParams();
+      for (const field of ['utm_source','utm_medium','utm_campaign','utm_content']) {
+        const v = researchParams.get(field);
+        if (v && /^[a-z_]{1,32}$/.test(v)) campaign.set(field,v);
+      }
+      if (campaign.size) document.querySelector('#research-link').href = '/survey?' + campaign;
+    </script>
   </main>
 
   <footer>

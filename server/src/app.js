@@ -1,3 +1,4 @@
+import { registerResearch } from './research.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -85,6 +86,7 @@ app.post('/api/auth/login', rateLimit({
   message: { message: 'Too many unsuccessful sign-ins. Try again in 15 minutes.' },
 }));
 app.use('/api/auth', authRoutes);
+registerResearch(app, [authenticate, requireSuperAdmin]);
 app.use('/api', authenticate);
 app.use('/api/super-admin', requireSuperAdmin, superAdminRoutes);
 app.use('/api', requireActiveSubscription);
